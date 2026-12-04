@@ -1,5 +1,6 @@
 // Set the API host in index.html's verifai-api-origin meta tag for each deployment.
 const VERIFAI_API_ORIGIN = (window.VERIFAI_API_ORIGIN || document.querySelector('meta[name="verifai-api-origin"]')?.content || '').replace(/\/+$/, '');
+window.verifaiApiOrigin = VERIFAI_API_ORIGIN || window.location.origin;
 window.apiUrl = (path) => `${VERIFAI_API_ORIGIN}${path.startsWith('/') ? path : `/${path}`}`;
 window.mediaUrl = (path) => path && path.startsWith('/uploads/') ? window.apiUrl(path) : path;
 window.apiJson = async (response) => {
@@ -17,6 +18,7 @@ window.apiJson = async (response) => {
 window.waitForApiReady = async (signal, onStatus) => {
   const deadline = Date.now() + 90000;
   let delay = 2000;
+  let networkFailures = 0;
 
   while (Date.now() < deadline) {
     if (signal?.aborted) throw new DOMException('Analysis cancelled', 'AbortError');
@@ -26,13 +28,23 @@ window.waitForApiReady = async (signal, onStatus) => {
       const response = await fetch(apiUrl('/api/health'), { signal });
       if (response.ok) {
         const health = await apiJson(response);
-        if (health.status === 'healthy' && health.model_loaded) return health;
+        if (health.status === 'healthy' && health.model_loaded) {
+          networkFailures = 0;
+          return health;
+        }
       } else if (![502, 503, 504].includes(response.status)) {
         throw new Error(`Detection service health check failed (HTTP ${response.status}).`);
       }
     } catch (error) {
       if (error.name === 'AbortError') throw error;
-      if (!(error instanceof TypeError) && !/non-JSON response \(HTTP 50[234]\)/.test(error.message)) throw error;
+      if (error instanceof TypeError) {
+        networkFailures += 1;
+        if (networkFailures >= 3) {
+          throw new Error(`Can't reach the VerifAI API at ${window.verifaiApiOrigin}. Check the backend URL, deployment, and CORS settings.`);
+        }
+      } else if (!/non-JSON response \(HTTP 50[234]\)/.test(error.message)) {
+        throw error;
+      }
     }
 
     await new Promise((resolve, reject) => {
