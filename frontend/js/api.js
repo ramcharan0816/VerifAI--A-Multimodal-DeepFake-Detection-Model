@@ -1,5 +1,7 @@
 // Set the API host in index.html's verifai-api-origin meta tag for each deployment.
-const VERIFAI_API_ORIGIN = (window.VERIFAI_API_ORIGIN || document.querySelector('meta[name="verifai-api-origin"]')?.content || '').replace(/\/+$/, '');
+const IS_LOCAL_VERIFAI = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const CONFIGURED_API_ORIGIN = window.VERIFAI_API_ORIGIN || document.querySelector('meta[name="verifai-api-origin"]')?.content || '';
+const VERIFAI_API_ORIGIN = (IS_LOCAL_VERIFAI ? '' : CONFIGURED_API_ORIGIN).replace(/\/+$/, '');
 window.verifaiApiOrigin = VERIFAI_API_ORIGIN || window.location.origin;
 window.apiUrl = (path) => `${VERIFAI_API_ORIGIN}${path.startsWith('/') ? path : `/${path}`}`;
 window.mediaUrl = (path) => path && path.startsWith('/uploads/') ? window.apiUrl(path) : path;
