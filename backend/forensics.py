@@ -1,5 +1,6 @@
 import os
 import hashlib
+import io
 import numpy as np
 from PIL import Image, ImageChops, ImageEnhance
 from PIL.ExifTags import TAGS
@@ -115,12 +116,13 @@ def compute_error_level_analysis(pil_img: Image.Image, output_path: str, quality
     Performs Error Level Analysis (ELA) by re-saving at known JPEG quality
     and scaling the differential. Inconsistent compression rates indicate splicing.
     """
-    temp_ela_path = output_path + ".tmp.jpg"
     try:
-        pil_img.convert("RGB").save(temp_ela_path, "JPEG", quality=quality)
-        resaved = Image.open(temp_ela_path)
-        
-        diff = ImageChops.difference(pil_img.convert("RGB"), resaved)
+        rgb_img = pil_img.convert("RGB")
+        with io.BytesIO() as encoded_jpeg:
+            rgb_img.save(encoded_jpeg, format="JPEG", quality=quality)
+            encoded_jpeg.seek(0)
+            with Image.open(encoded_jpeg) as resaved:
+                diff = ImageChops.difference(rgb_img, resaved)
         
         # Extrema of differences
         extrema = diff.getextrema()
@@ -134,16 +136,8 @@ def compute_error_level_analysis(pil_img: Image.Image, output_path: str, quality
         diff_arr = np.array(diff)
         mean_err = float(np.mean(diff_arr))
         
-        if os.path.exists(temp_ela_path):
-            os.remove(temp_ela_path)
-            
         return output_path, round(mean_err, 2)
-    except Exception as e:
-        if os.path.exists(temp_ela_path):
-            try:
-                os.remove(temp_ela_path)
-            except Exception:
-                pass
+    except Exception:
         return "", 0.0
 
 def generate_gradcam_overlay(pil_img: Image.Image, cam_resized: np.ndarray, output_path: str) -> str:
