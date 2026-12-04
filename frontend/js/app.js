@@ -37,7 +37,7 @@ const App = {
       accountButton.textContent = signedIn ? 'Profile' : 'Sign in';
       accountButton.title = signedIn ? 'Open your VerifAI profile' : 'Sign in to save detection history';
       let user = null;
-      try { user = JSON.parse(localStorage.getItem('verifai_user') || 'null'); } catch { localStorage.removeItem('verifai_user'); }
+      try { user = JSON.parse(authValue('verifai_user') || 'null'); } catch { clearAuthSession(); }
       document.getElementById('profileUsername').textContent = user?.username ? `@${user.username}` : 'Your profile';
       document.getElementById('profileEmail').textContent = user?.email || '';
       document.getElementById('profileAvatar').textContent = user?.username?.[0]?.toUpperCase() || 'V';
@@ -45,9 +45,9 @@ const App = {
       accountButton.setAttribute('aria-expanded', String(signedIn && !profileDropdown.hidden));
     };
     setAuthView();
-    if (authToken() && !localStorage.getItem('verifai_user')) {
+    if (authToken() && !authValue('verifai_user')) {
       apiFetch(apiUrl('/api/auth/me')).then(apiJson).then(data => {
-        localStorage.setItem('verifai_user', JSON.stringify(data.user));
+        authStorage().setItem('verifai_user', JSON.stringify(data.user));
         setAuthView();
       }).catch(() => {});
     }
@@ -58,16 +58,14 @@ const App = {
       } else gate.hidden = false;
     });
     profileSignout.addEventListener('click', () => {
-      localStorage.removeItem('verifai_auth_token');
-      localStorage.removeItem('verifai_user');
+      clearAuthSession();
       profileDropdown.hidden = true;
       setAuthView();
       this.loadDashboardStats();
       if (window.HistoryModule) { window.HistoryModule.historyRecords = []; window.HistoryModule.renderHistoryTable(); }
     });
     window.addEventListener('verifai-auth-required', () => {
-      localStorage.removeItem('verifai_auth_token');
-      localStorage.removeItem('verifai_user');
+      clearAuthSession();
       profileDropdown.hidden = true;
       setAuthView();
       document.getElementById('authError').textContent = 'Your session is no longer valid. Sign in again to continue.';
@@ -125,8 +123,8 @@ const App = {
         }
         const data = await apiJson(response);
         if (!response.ok) throw new Error(data.detail || 'Could not sign in.');
-        localStorage.setItem('verifai_auth_token', data.token);
-        localStorage.setItem('verifai_user', JSON.stringify(data.user));
+        const remember = document.getElementById('authRemember').checked;
+        storeAuthSession(data, remember);
         form.reset();
         setAuthView();
         this.loadDashboardStats();

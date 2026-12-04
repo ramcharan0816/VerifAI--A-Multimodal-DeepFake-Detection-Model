@@ -1077,6 +1077,9 @@ h1, h2, h3, h4, h5, h6 {
 .auth-kicker { margin: .8rem 0 0; color: var(--color-mint); font-size: .72rem; letter-spacing: .12em; }
 .auth-card label { display: block; margin: .9rem 0 .35rem; color: var(--color-soft-mint); font-size: .85rem; }
 .auth-card input { box-sizing: border-box; width: 100%; padding: .8rem .9rem; border: 1px solid var(--color-border-green); border-radius: 8px; background: var(--color-deep-forest); color: var(--color-ivory); font: inherit; }
+.auth-card label.auth-remember { display: flex; align-items: center; gap: .55rem; margin: .9rem 0 .2rem; cursor: pointer; }
+.auth-card .auth-remember input { width: auto; margin: 0; accent-color: var(--color-emerald); }
+.auth-session-note { margin: 0; color: var(--color-muted-text); font-size: .74rem; }
 .auth-submit { width: 100%; justify-content: center; margin-top: 1.25rem; }
 .auth-error { min-height: 1.2rem; color: #ff9da3; font-size: .84rem; }
 .auth-toggle { display: block; margin: .5rem auto 0; padding: .4rem; border: 0; background: transparent; color: var(--color-mint); cursor: pointer; font: inherit; }

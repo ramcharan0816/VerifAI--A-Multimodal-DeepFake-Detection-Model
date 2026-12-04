@@ -52,7 +52,23 @@ window.waitForApiReady = async (signal, onStatus) => {
   throw new Error('The detection service is still starting after 90 seconds. Please try again shortly.');
 };
 
-window.authToken = () => localStorage.getItem('verifai_auth_token') || '';
+window.authValue = (key) => sessionStorage.getItem(key) || localStorage.getItem(key) || '';
+window.authToken = () => window.authValue('verifai_auth_token');
+window.authStorage = () => localStorage.getItem('verifai_auth_token') ? localStorage : sessionStorage;
+window.storeAuthSession = (data, remember) => {
+  const destination = remember ? localStorage : sessionStorage;
+  const other = remember ? sessionStorage : localStorage;
+  other.removeItem('verifai_auth_token');
+  other.removeItem('verifai_user');
+  destination.setItem('verifai_auth_token', data.token);
+  destination.setItem('verifai_user', JSON.stringify(data.user));
+};
+window.clearAuthSession = () => {
+  ['verifai_auth_token', 'verifai_user'].forEach(key => {
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  });
+};
 window.apiFetch = (url, options = {}) => {
   const headers = new Headers(options.headers || {});
   const token = window.authToken();

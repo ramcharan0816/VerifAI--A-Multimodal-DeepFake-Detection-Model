@@ -1176,6 +1176,11 @@
       </div>
       <label for="authPassword">Password</label>
       <input id="authPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="At least 8 characters">
+      <label class="auth-remember" for="authRemember">
+        <input id="authRemember" type="checkbox">
+        <span>Remember me on this device</span>
+      </label>
+      <p class="auth-session-note">Checked: stay signed in for up to 14 days. Unchecked: sign out when this tab closes.</p>
       <button id="authSubmit" class="btn btn-primary auth-submit" type="submit">Sign in</button>
       <p id="authError" class="auth-error" role="alert"></p>
       <button id="authToggle" class="auth-toggle" type="button">Create a new account</button>
