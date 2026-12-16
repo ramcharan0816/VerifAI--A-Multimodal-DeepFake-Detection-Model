@@ -30,7 +30,7 @@ window.waitForApiReady = async (signal, onStatus) => {
       const response = await fetch(apiUrl('/api/health'), { signal });
       if (response.ok) {
         const health = await apiJson(response);
-        if (health.status === 'healthy' && health.model_loaded) {
+        if (health.status === 'healthy') {
           networkFailures = 0;
           return health;
         }

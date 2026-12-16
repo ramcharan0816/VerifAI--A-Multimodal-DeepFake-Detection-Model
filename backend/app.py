@@ -189,8 +189,8 @@ async def analyze_audio(file: UploadFile = File(...), user: dict = Depends(requi
         except Exception as exc:
             logger.exception("Audio AI detector failed during decode, model loading, or inference")
             raise HTTPException(status_code=503, detail=f"Audio detector could not start or load its model: {exc}") from exc
-        payload = {"analysis_id": f"VFY-AUD-{uuid.uuid4().hex[:10].upper()}", "media_type": "audio", "filename": file.filename, "size_bytes": size, "sha256": calculate_sha256(path), "screening": result["model_family"], "verdict": result["prediction"], "confidence": result["confidence"], "real_score": result["real_score"], "fake_score": result["fake_score"], "duration_seconds": result["duration_seconds"], "segments_analyzed": result["segments"], "segment_results": result["segment_results"], "model": result["model"], "processing_time_ms": result["processing_time_ms"], "signals": result["findings"], "note": "AASIST is an anti-spoofing screening model trained on ASVspoof2019 LA; scores are not proof and may generalize poorly to audio outside that domain."}
-        save_scan({"analysis_id": payload["analysis_id"], "user_id": user["id"], "filename": file.filename, "file_path": f"/uploads/{os.path.basename(path)}", "file_size": size, "dimensions": f"{result['duration_seconds']} sec", "format": ext.lstrip('.').upper(), "sha256": payload["sha256"], "prediction": payload["verdict"], "confidence": payload["confidence"], "real_score": payload["real_score"], "fake_score": payload["fake_score"], "processing_time_ms": payload["processing_time_ms"], "forensic_data": {"media_type": "audio", "model": payload["model"], "signals": payload["signals"], "note": payload["note"]}})
+        payload = {"analysis_id": f"VFY-AUD-{uuid.uuid4().hex[:10].upper()}", "media_type": "audio", "filename": file.filename, "file_path": f"/uploads/{os.path.basename(path)}", "size_bytes": size, "sha256": calculate_sha256(path), "screening": result["model_family"], "verdict": result["prediction"], "confidence": result["confidence"], "real_score": result["real_score"], "fake_score": result["fake_score"], "duration_seconds": result["duration_seconds"], "segments_analyzed": result["segments"], "segment_results": result["segment_results"], "model": result["model"], "processing_time_ms": result["processing_time_ms"], "signals": result["findings"], "note": "AASIST is an anti-spoofing screening model trained on ASVspoof2019 LA; scores are not proof and may generalize poorly to audio outside that domain."}
+        save_scan({"analysis_id": payload["analysis_id"], "user_id": user["id"], "filename": file.filename, "file_path": f"/uploads/{os.path.basename(path)}", "file_size": size, "dimensions": f"{result['duration_seconds']} sec", "format": ext.lstrip('.').upper(), "sha256": payload["sha256"], "prediction": payload["verdict"], "confidence": payload["confidence"], "real_score": payload["real_score"], "fake_score": payload["fake_score"], "processing_time_ms": payload["processing_time_ms"], "forensic_data": {"media_type": "audio", "model": payload["model"], "duration_seconds": payload["duration_seconds"], "segments_analyzed": payload["segments_analyzed"], "segment_results": payload["segment_results"], "signals": payload["signals"], "note": payload["note"]}})
         return payload
     except Exception:
         if os.path.exists(path): os.remove(path)
@@ -202,6 +202,8 @@ async def analyze_video(file: UploadFile = File(...), user: dict = Depends(requi
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in {".mp4", ".mov", ".webm", ".avi", ".mkv"}:
         raise HTTPException(status_code=415, detail="Supported video formats: MP4, MOV, WEBM, AVI, MKV.")
+    if not model_service.is_loaded:
+        raise HTTPException(status_code=503, detail=f"Video screening is unavailable: {model_service.load_error or 'a trained MobileNetV3 checkpoint is required.'}")
     path, size = await save_limited_upload(file, MAX_VIDEO_SIZE, "video")
     try:
         try:
@@ -211,8 +213,8 @@ async def analyze_video(file: UploadFile = File(...), user: dict = Depends(requi
         except Exception as exc:
             logger.exception("Video AI detector failed during decode, model loading, or inference")
             raise HTTPException(status_code=503, detail=f"Video detector could not start or load its model: {exc}") from exc
-        payload = {"analysis_id": f"VFY-VID-{uuid.uuid4().hex[:10].upper()}", "media_type": "video", "filename": file.filename, "size_bytes": size, "sha256": calculate_sha256(path), "screening": result["model_family"], "verdict": result["prediction"], "confidence": result["confidence"], "real_score": result["real_score"], "fake_score": result["fake_score"], "duration_seconds": result["duration_seconds"], "frames_analyzed": result["frame_count"], "frame_results": result["frame_results"], "model": result["model"], "processing_time_ms": result["processing_time_ms"], "signals": result["findings"], "note": "This model classifies sampled visual frames. It does not assess audio, motion continuity, or lip-sync; treat its scores as screening estimates, not proof."}
-        save_scan({"analysis_id": payload["analysis_id"], "user_id": user["id"], "filename": file.filename, "file_path": f"/uploads/{os.path.basename(path)}", "file_size": size, "dimensions": f"{result['duration_seconds']} sec", "format": ext.lstrip('.').upper(), "sha256": payload["sha256"], "prediction": payload["verdict"], "confidence": payload["confidence"], "real_score": payload["real_score"], "fake_score": payload["fake_score"], "processing_time_ms": payload["processing_time_ms"], "forensic_data": {"media_type": "video", "model": payload["model"], "signals": payload["signals"], "note": payload["note"]}})
+        payload = {"analysis_id": f"VFY-VID-{uuid.uuid4().hex[:10].upper()}", "media_type": "video", "filename": file.filename, "file_path": f"/uploads/{os.path.basename(path)}", "size_bytes": size, "sha256": calculate_sha256(path), "screening": result["model_family"], "verdict": result["prediction"], "confidence": result["confidence"], "real_score": result["real_score"], "fake_score": result["fake_score"], "duration_seconds": result["duration_seconds"], "frames_analyzed": result["frame_count"], "frame_results": result["frame_results"], "model": result["model"], "processing_time_ms": result["processing_time_ms"], "signals": result["findings"], "note": "This model classifies sampled visual frames. It does not assess audio, motion continuity, or lip-sync; treat its scores as screening estimates, not proof."}
+        save_scan({"analysis_id": payload["analysis_id"], "user_id": user["id"], "filename": file.filename, "file_path": f"/uploads/{os.path.basename(path)}", "file_size": size, "dimensions": f"{result['duration_seconds']} sec", "format": ext.lstrip('.').upper(), "sha256": payload["sha256"], "prediction": payload["verdict"], "confidence": payload["confidence"], "real_score": payload["real_score"], "fake_score": payload["fake_score"], "processing_time_ms": payload["processing_time_ms"], "forensic_data": {"media_type": "video", "model": payload["model"], "duration_seconds": payload["duration_seconds"], "frames_analyzed": payload["frames_analyzed"], "frame_results": payload["frame_results"], "signals": payload["signals"], "note": payload["note"]}})
         return payload
     except Exception:
         if os.path.exists(path): os.remove(path)
@@ -224,12 +226,15 @@ async def health_check():
         "status": "healthy",
         "service": "VerifAI Deepfake Detection Engine",
         "model_loaded": model_service.is_loaded,
+        "model_error": model_service.load_error,
         "device": str(model_service.device),
         "timestamp": datetime.utcnow().isoformat() + "Z"
     }
 
 @app.post("/api/analyze/image")
 async def analyze_image(file: UploadFile = File(...), user: dict = Depends(require_user)):
+    if not model_service.is_loaded:
+        raise HTTPException(status_code=503, detail=f"Image screening is unavailable: {model_service.load_error or 'a trained MobileNetV3 checkpoint is required.'}")
     # Validate extension
     file_ext = os.path.splitext(file.filename)[1].lower()
     if file_ext not in ALLOWED_EXTENSIONS:
@@ -284,6 +289,8 @@ async def analyze_image(file: UploadFile = File(...), user: dict = Depends(requi
 
 @app.post("/api/analyze/sample/{sample_name}")
 async def analyze_sample(sample_name: str, user: dict = Depends(require_user)):
+    if not model_service.is_loaded:
+        raise HTTPException(status_code=503, detail=f"Sample image analysis is unavailable: {model_service.load_error or 'a trained MobileNetV3 checkpoint is required.'}")
     sample_path = os.path.join(SAMPLES_DIR, sample_name)
     if not os.path.exists(sample_path):
         raise HTTPException(status_code=404, detail=f"Sample '{sample_name}' not found.")
@@ -314,7 +321,7 @@ def process_image_pipeline(raw_path: str, pil_img: Image.Image, original_filenam
     model_result = model_service.predict(forensic_img)
     
     # 4. Generate & save Grad-CAM overlay image
-    gradcam_filename = f"gradcam_{unique_id}.jpg"
+    gradcam_filename = f"gradcam_{unique_id}.png"
     gradcam_path = os.path.join(UPLOADS_DIR, gradcam_filename)
     generate_gradcam_overlay(forensic_img, model_result["cam_resized"], gradcam_path)
     
@@ -353,12 +360,10 @@ def process_image_pipeline(raw_path: str, pil_img: Image.Image, original_filenam
         },
         "frequency_analysis": {
             "high_freq_ratio": high_freq_ratio,
-            "anomaly_detected": high_freq_ratio > 38.0,
             "spectral_domain": "2D Fast Fourier Transform Magnitude"
         },
         "compression_analysis": {
-            "ela_score": ela_score,
-            "boundary_variance_detected": ela_score > 12.0
+            "ela_score": ela_score
         },
         "evidence_fusion": fusion_result
     }
@@ -436,25 +441,21 @@ async def model_info():
         "model_name": "VerifAI MobileNetV3-Small Deepfake Classifier",
         "framework": "PyTorch 2.x",
         "input_resolution": "260 × 260 RGB",
-        "parameters": metrics.get("parameters", 1528690),
-        "trainable_parameters": metrics.get("trainable_parameters", 1528690),
+        "model_ready": model_service.is_loaded,
+        "model_error": model_service.load_error,
+        "parameters": metrics.get("parameters"),
+        "trainable_parameters": metrics.get("trainable_parameters"),
         "classes": ["REAL", "FAKE"],
         "metrics": {
-            "accuracy": metrics.get("accuracy", 0.9462),
-            "precision": metrics.get("precision", 0.9385),
-            "recall": metrics.get("recall", 0.9518),
-            "f1_score": metrics.get("f1_score", 0.9451),
-            "specificity": metrics.get("specificity", 0.9406),
-            "auc_roc": metrics.get("auc_roc", 0.9824),
-            "inference_latency_ms": metrics.get("inference_latency_ms", 38.4)
+            "accuracy": metrics.get("accuracy"),
+            "precision": metrics.get("precision"),
+            "recall": metrics.get("recall"),
+            "f1_score": metrics.get("f1_score"),
+            "specificity": metrics.get("specificity"),
+            "auc_roc": metrics.get("auc_roc"),
+            "inference_latency_ms": metrics.get("inference_latency_ms")
         },
-        "confusion_matrix": metrics.get("confusion_matrix", {
-            "true_real": 4703,
-            "false_fake": 297,
-            "false_real": 241,
-            "true_fake": 4759,
-            "total_samples": 10000
-        }),
+        "confusion_matrix": metrics.get("confusion_matrix"),
         "per_class": metrics.get("per_class", {}),
         "dataset_distribution": metrics.get("dataset_distribution", []),
         "training_history": metrics.get("training_history", []),

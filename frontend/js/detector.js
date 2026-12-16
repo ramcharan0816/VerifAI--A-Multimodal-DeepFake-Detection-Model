@@ -74,6 +74,9 @@ const DetectorModule = {
         if (window.MediaDetectors) window.MediaDetectors.reset();
       });
     }
+
+    const forensicsButton = document.getElementById('resultForensicsBtn');
+    if (forensicsButton) forensicsButton.addEventListener('click', () => App.switchView('forensics'));
   },
 
   handleFileSelected(file) {

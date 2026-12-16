@@ -29,13 +29,13 @@ mkdir -p backend/weights
 
 ## 3. Copy the image-model checkpoint
 
-The image checkpoint is intentionally excluded from Git. From the Windows project folder, copy it to the VM (replace the key path and IP):
+No trained image checkpoint is included in this repository. Only copy a separately trained and validated MobileNetV3 checkpoint to the VM; do not generate weights from random initialization. From the Windows project folder, copy the validated checkpoint (replace the key path and IP):
 
 ```powershell
 scp -i "C:\path\to\oracle-ssh-key.key" -r .\backend\weights\* ubuntu@<VM_PUBLIC_IP>:~/verifai/backend/weights/
 ```
 
-Confirm `backend/weights/mobilenetv3_deepfake.pth` exists on the VM before starting Compose. The app can start without it, but would initialize random weights and produce unusable image/video scores.
+Confirm `backend/weights/mobilenetv3_deepfake.pth` exists on the VM before starting Compose. Without it, image and video screening return HTTP 503; audio screening remains independently available.
 
 ## 4. Configure the hostname and start services
 
@@ -59,7 +59,7 @@ Caddy requests and renews the HTTPS certificate automatically after DNS has prop
 curl https://api.example.com/api/health
 ```
 
-The response should report `"status":"healthy"` and `"model_loaded":true`.
+The response should report `"status":"healthy"` and `"model_loaded":true` before enabling image and video screening.
 
 ## 5. Point Vercel at the new API
 

@@ -10,7 +10,7 @@
 
 **VerifAI** is a multimodal media detection platform for images, audio, and video. It analyzes images with MobileNetV3 and forensic evidence fusion, screens audio with AASIST, and classifies sampled video frames with the resident MobileNetV3 model.
 
-Built with a **FastAPI** backend, **PyTorch MobileNetV3-Small** convolutional neural network (processing **260 × 260 RGB** tensors), and a **SQLite** persistent audit database, VerifAI unifies deep learning inference with explainable artificial intelligence (Grad-CAM), 2D Fourier frequency domain analysis, Error Level Analysis (ELA), and an Evidence Fusion Engine.
+Built with a **FastAPI** backend, **PyTorch MobileNetV3-Small** architecture (processing **260 × 260 RGB** tensors), and a **SQLite** persistent audit database, VerifAI can record classifier scores alongside Grad-CAM, 2D Fourier frequency measurements, and Error Level Analysis (ELA). These forensic measurements do not override the classifier verdict.
 
 ---
 
@@ -43,17 +43,11 @@ The visual identity is modeled after sophisticated cybersecurity operations cent
 - **Input Resolution**: `260 × 260 × 3` (RGB), normalized to ImageNet distribution
 - **Latent Feature Extractor**: 12 Inverted Residual Blocks with Squeeze-and-Excitation (SE) attention and Hard-Swish activations
 - **Explainability**: Authentic Gradient-weighted Class Activation Mapping (Grad-CAM) computed on `model.features[-1]`
-- **Frequency Domain**: 2D Fast Fourier Transform (FFT) magnitude spectrum highlighting checkerboard upsampler grids
+- **Frequency Domain**: 2D Fast Fourier Transform (FFT) magnitude spectrum for visual inspection; it is not an independent manipulation detector
 - **Compression Artifacts**: Error Level Analysis (ELA) measuring JPEG compression differential
 - **Video screening**: up to eight sampled frames classified with MobileNetV3; audio and temporal consistency are not assessed
 - **Audio screening**: up to eight sampled speech segments classified with the lightweight AASIST anti-spoofing model
-- **Evaluation Benchmark Metrics** (10,000 samples from FaceForensics++, Celeb-DF v2, DFDC):
-  - **Accuracy**: 94.62%
-  - **Precision**: 93.85%
-  - **Recall**: 95.18%
-  - **F1-Score**: 94.51%
-  - **AUC-ROC**: 0.9824
-  - **Inference Latency**: ~38.4 ms
+- **Model checkpoint**: No trained MobileNetV3 checkpoint or reproducible image/video benchmark report is included in this repository. Do not use random initialization or the illustrative samples as a detector. Image and video endpoints report that screening is unavailable until a validated checkpoint is installed at `backend/weights/mobilenetv3_deepfake.pth`.
 
 ---
 
@@ -66,9 +60,9 @@ verifai/
 │   ├── model.py                    # PyTorch MobileNetV3-Small & Grad-CAM explainer
 │   ├── forensics.py                # 2D FFT, ELA, EXIF metadata, evidence fusion engine
 │   ├── database.py                 # SQLite accounts, private history & analytics
-│   ├── init_model_and_samples.py   # Checkpoint initializer & sample generator
+│   ├── init_model_and_samples.py   # Illustrative sample-image generator
 │   ├── weights/
-│   │   └── mobilenetv3_deepfake.pth # PyTorch model checkpoint & metrics
+│   │   └── mobilenetv3_deepfake.pth # Supply a separately validated checkpoint
 │   └── uploads/                    # Secure local storage for analyzed files
 ├── frontend/
 │   ├── index.html                  # Responsive Single-Page Application (SPA)
@@ -83,7 +77,7 @@ verifai/
 │   │   └── report.js               # Forensic media verification certificate printer
 │   └── assets/
 │       ├── logo.svg                # VerifAI cyber shield SVG mark
-│       └── samples/                # Built-in authentic & manipulated test media
+│       └── samples/                # Illustrative samples, not validation data
 ├── requirements.txt                # Python dependencies
 ├── run.bat                         # One-click Windows launch script
 └── README.md                       # Comprehensive documentation
@@ -97,7 +91,7 @@ verifai/
 Ensure Python 3.10+ is installed on your system.
 
 ### 2. Launch
-Install the Python requirements once, then execute `run.bat` or run:
+Install the Python requirements once and install a separately trained and validated MobileNetV3 checkpoint at `backend/weights/mobilenetv3_deepfake.pth` to enable image and video screening. No checkpoint is tracked in this repository. The application can start without it, but image/video requests return HTTP 503 rather than scoring with random weights. Audio screening uses the separate AASIST checkpoint downloaded on first use. Then execute `run.bat` or run:
 
 ```bash
 python -m pip install -r requirements.txt

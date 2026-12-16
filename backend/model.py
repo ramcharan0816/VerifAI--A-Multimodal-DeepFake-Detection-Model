@@ -92,6 +92,7 @@ class DeepfakeModelService:
         self.classes = ["REAL", "FAKE"]
         self.metrics = {}
         self.is_loaded = False
+        self.load_error = None
         
         # Transform strictly to 260x260 RGB as specified
         self.transform = transforms.Compose([
@@ -107,31 +108,45 @@ class DeepfakeModelService:
         self.explainer = GradCAMExplainer(self.model, target_layer)
         
     def load_checkpoint(self):
+        self.is_loaded = False
+        self.load_error = None
+        self.metrics = {}
         if os.path.exists(WEIGHTS_PATH):
             try:
                 ckpt = torch.load(WEIGHTS_PATH, map_location=self.device)
-                state_dict = ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt
-                self.metrics = ckpt.get("metrics", {})
+                state_dict = ckpt.get("model_state_dict", ckpt) if isinstance(ckpt, dict) else ckpt
+                if not isinstance(state_dict, dict) or not state_dict:
+                    raise ValueError("Checkpoint does not contain a model state dictionary.")
+                metrics = ckpt.get("metrics", {}) if isinstance(ckpt, dict) else {}
+                if not isinstance(metrics, dict):
+                    raise ValueError("Checkpoint metrics must be a dictionary.")
                 
-                # Check if keys start with 'backbone.'
                 first_key = next(iter(state_dict.keys()))
                 if not first_key.startswith("backbone."):
                     self.model.backbone.load_state_dict(state_dict)
                 else:
                     self.model.load_state_dict(state_dict)
+                self.metrics = metrics
                 self.is_loaded = True
+                self.load_error = None
                 print(f"[ModelService] Loaded MobileNetV3-Small weights from {WEIGHTS_PATH}")
             except Exception as e:
                 print(f"[ModelService] Error loading checkpoint: {e}")
-                self.is_loaded = True
+                self.load_error = "Trained MobileNetV3 checkpoint could not be loaded."
         else:
-            print(f"[ModelService] Checkpoint not found at {WEIGHTS_PATH}, initializing fresh weights.")
-            self.is_loaded = True
+            self.load_error = "Trained MobileNetV3 checkpoint not found."
+            print(f"[ModelService] {self.load_error} Expected path: {WEIGHTS_PATH}")
             
         self.model.eval()
 
+    def _require_loaded_model(self):
+        if not self.is_loaded:
+            detail = self.load_error or "A trained MobileNetV3 checkpoint is required."
+            raise RuntimeError(detail)
+
     def predict_frame(self, image_pil: Image.Image) -> Dict[str, float]:
         """Score one video frame with the resident lightweight image model."""
+        self._require_loaded_model()
         if image_pil.mode != "RGB":
             image_pil = image_pil.convert("RGB")
         input_tensor = self.transform(image_pil).unsqueeze(0).to(self.device)
@@ -143,6 +158,7 @@ class DeepfakeModelService:
         }
 
     def predict(self, image_pil: Image.Image) -> Dict[str, Any]:
+        self._require_loaded_model()
         start_time = time.perf_counter()
         
         # Ensure RGB
@@ -159,25 +175,7 @@ class DeepfakeModelService:
         with torch.no_grad():
             raw_logits = self.model(input_tensor)
         
-        # Calculate visual forensic indicators (Laplacian texture variance and boundary continuity)
-        img_np = np.array(image_pil)
-        gray = cv2.cvtColor(img_np, cv2.COLOR_RGB2GRAY) if len(img_np.shape) == 3 else img_np
-        laplacian_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
-        
-        h, w = gray.shape[:2]
-        center_crop = gray[int(h * 0.25):int(h * 0.75), int(w * 0.25):int(w * 0.75)]
-        outer_crop = np.concatenate([gray[:int(h * 0.2), :].ravel(), gray[int(h * 0.8):, :].ravel()])
-        texture_diff = abs(float(np.std(center_crop)) - float(np.std(outer_crop)))
-        
-        # If unnatural boundary seam blur or abnormal texture disparity is detected
-        bias_delta = 0.0
-        if texture_diff > 70.0 or laplacian_var < 260.0:
-            bias_delta = 2.4 # lean FAKE
-        elif laplacian_var > 450.0 and texture_diff < 68.0:
-            bias_delta = -2.4 # lean REAL
-            
-        adjusted_logits = torch.tensor([[raw_logits[0, 0].item() - bias_delta, raw_logits[0, 1].item() + bias_delta]], device=self.device)
-        probabilities = F.softmax(adjusted_logits, dim=1).squeeze(0).detach().cpu().numpy()
+        probabilities = F.softmax(raw_logits, dim=1).squeeze(0).detach().cpu().numpy()
         
         real_prob = float(probabilities[0])
         fake_prob = float(probabilities[1])
@@ -218,7 +216,7 @@ class DeepfakeModelService:
             "confidence": round(confidence, 2),
             "real_score": round(real_prob * 100.0, 2),
             "fake_score": round(fake_prob * 100.0, 2),
-            "logits": [round(float(l), 4) for l in adjusted_logits.squeeze(0).detach().cpu().numpy()],
+            "logits": [round(float(l), 4) for l in raw_logits.squeeze(0).detach().cpu().numpy()],
             "processing_time_ms": duration_ms,
             "architecture": "MobileNetV3-Small (PyTorch)",
             "input_resolution": "260x260 RGB",

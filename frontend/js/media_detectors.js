@@ -23,9 +23,13 @@ const MediaDetectors = {
       const input = document.getElementById(`${kind}FileInput`);
       const button = document.getElementById(`${kind}AnalyzeBtn`);
       const preview = document.getElementById(`${kind}Preview`);
+      const result = document.getElementById(`${kind}Result`);
       if (!input || !button) return;
       input.addEventListener('change', () => this.select(kind, input.files[0], preview));
       button.addEventListener('click', () => this.analyze(kind));
+      if (result) result.addEventListener('click', event => {
+        if (event.target.closest('[data-open-forensics]')) App.switchView('forensics');
+      });
     });
   },
   select(kind, file, preview) {
@@ -106,12 +110,15 @@ const MediaDetectors = {
       if (!Number.isFinite(Number(payload.confidence)) || !Number.isFinite(Number(payload.real_score)) || !Number.isFinite(Number(payload.fake_score)) || !payload.model || (kind === 'audio' && !Array.isArray(payload.segment_results)) || (kind === 'video' && !Array.isArray(payload.frame_results))) {
         throw new Error(`This server is still running an older ${kind} detector, so this scan did not run AI detection. Stop the server with Ctrl+C and restart run.bat from this VerifAI project folder, then analyze the file again.`);
       }
+      App.activeScanData = payload;
+      if (window.ForensicsModule) window.ForensicsModule.populateForensicsView(payload);
+      App.loadDashboardStats();
       const isFake = payload.verdict === 'FAKE';
       const detail = kind === 'audio'
         ? `<ul>${payload.signals.map(signal => `<li>${this.escape(signal)}</li>`).join('')}</ul><p>Speech segment scores by timestamp:</p><div class="frame-strip">${payload.segment_results.map(segment => `<span>${this.formatDuration(segment.start_seconds)}–${this.formatDuration(segment.end_seconds)} · ${segment.fake_score}% synthetic</span>`).join('')}</div>`
         : `<p>${payload.frames_analyzed} frames sampled throughout the clip.</p><div class="frame-strip">${payload.frame_results.map(frame => `<span>${frame.time_seconds}s · ${frame.fake_score}% synthetic</span>`).join('')}</div>`;
       const verdictText = isFake ? 'LIKELY MANIPULATED' : 'LIKELY AUTHENTIC';
-      result.innerHTML = `<div class="screening-verdict ${isFake ? 'review' : ''}"><span class="text-champagne">${kind.toUpperCase()} AI DETECTOR</span><strong>${verdictText}</strong><small>${payload.confidence}% model confidence · ${this.escape(payload.screening)}</small></div><div class="score-row"><span>Authentic ${payload.real_score}%</span><span>Synthetic ${payload.fake_score}%</span></div><div class="score-track"><span style="width:${payload.real_score}%"></span><span style="width:${payload.fake_score}%"></span></div><div class="screening-details">${detail}<p class="text-muted">${this.escape(payload.note)}</p><small class="text-muted">Model ${this.escape(payload.model)} · Case ${this.escape(payload.analysis_id)} · ${payload.processing_time_ms} ms · SHA-256 ${this.escape(payload.sha256.slice(0, 20))}…</small></div>`;
+      result.innerHTML = `<div class="screening-verdict ${isFake ? 'review' : ''}"><span class="text-champagne">${kind.toUpperCase()} AI DETECTOR</span><strong>${verdictText}</strong><small>${payload.confidence}% model confidence · ${this.escape(payload.screening)}</small></div><div class="score-row"><span>Authentic ${payload.real_score}%</span><span>Synthetic ${payload.fake_score}%</span></div><div class="score-track"><span style="width:${payload.real_score}%"></span><span style="width:${payload.fake_score}%"></span></div><div class="screening-details">${detail}<p class="text-muted">${this.escape(payload.note)}</p><small class="text-muted">Model ${this.escape(payload.model)} · Case ${this.escape(payload.analysis_id)} · ${payload.processing_time_ms} ms · SHA-256 ${this.escape(payload.sha256.slice(0, 20))}…</small></div><button type="button" class="btn btn-outline btn-sm" data-open-forensics>Deep dive in Forensics Lab</button>`;
     } catch (error) {
       const message = error.name === 'AbortError'
         ? `The ${kind} scan did not finish within 10 minutes. Please try a shorter file or try again later.`

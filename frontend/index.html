@@ -168,11 +168,11 @@
               </div>
               <div style="display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 0.35rem;">
                 <span class="text-muted">Test Accuracy</span>
-                <span class="text-ivory" style="font-weight: 700;">94.62%</span>
+                <span class="text-ivory" style="font-weight: 700;" id="heroModelAccuracy">Not validated</span>
               </div>
               <div style="display: flex; justify-content: space-between; font-size: 0.78rem;">
                 <span class="text-muted">Inference Latency</span>
-                <span class="text-champagne" style="font-weight: 600;">~38.4 ms</span>
+                <span class="text-champagne" style="font-weight: 600;" id="heroModelLatency">—</span>
               </div>
             </div>
           </div>
@@ -285,11 +285,11 @@
 
           <div class="accordion-item open">
             <div class="accordion-header">
-              <span>How does VerifAI achieve 94.62% detection accuracy?</span>
+              <span>What validation results are available?</span>
               <span class="text-mint">+</span>
             </div>
             <div class="accordion-body">
-              VerifAI utilizes an optimized PyTorch MobileNetV3-Small convolutional neural network trained on over 100,000 balanced benchmark samples from FaceForensics++, Celeb-DF v2, and the Deepfake Detection Challenge (DFDC). Predictions are further validated by multimodal evidence fusion including 2D Fast Fourier Transform frequency domain analysis and Error Level Analysis (ELA).
+              No trained MobileNetV3 checkpoint or reproducible benchmark report is included in this repository. Image and video screening stay unavailable until a validated checkpoint is installed; the architecture alone cannot classify media.
             </div>
           </div>
 
@@ -299,7 +299,7 @@
               <span class="text-mint">+</span>
             </div>
             <div class="accordion-body">
-              Gradient-weighted Class Activation Mapping (Grad-CAM) computes the gradients of the model's classification score with respect to the final convolutional feature layer. By pooling these gradients, VerifAI generates an authentic spatial heatmap pinpointing the precise pixels and facial regions that triggered the REAL or FAKE classification.
+              Gradient-weighted Class Activation Mapping (Grad-CAM) visualizes approximate model attention for the selected class. It is not a pixel-precise explanation or a confirmed manipulation mask.
             </div>
           </div>
 
@@ -397,6 +397,7 @@
           <div class="card" id="analysisResultContainer" style="display: none; padding: 1.5rem;">
             <!-- Verdict Banner -->
             <div id="resultVerdictBanner" class="verdict-banner"></div>
+            <button class="btn btn-outline btn-sm" id="resultForensicsBtn" type="button" style="margin-top: 0.75rem;">Deep dive in Forensics Lab</button>
 
             <!-- Probability Split Bar -->
             <div class="probability-bar-wrapper">
@@ -542,14 +543,14 @@
               <div class="card-header">
                 <h3 class="card-title">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
-                  <span>Grad-CAM Activation Overlay</span>
+                  <span id="forensicsMapTitle">Grad-CAM Activation Overlay</span>
                 </h3>
-                <span class="badge badge-emerald">MobileNetV3 Layer 12</span>
+                <span class="badge badge-emerald" id="forensicsMapBadge">MobileNetV3-Small</span>
               </div>
 
               <div class="forensics-viewer-box">
-                <img id="forensicsOriginalLayer" class="forensics-img-layer" alt="Original Media" src="/assets/samples/deepfake_faceswap_1.jpg">
-                <img id="forensicsGradCamLayer" class="forensics-img-layer" alt="Grad-CAM Heatmap" style="opacity: 0.5;">
+                <img id="forensicsOriginalLayer" class="forensics-img-layer" alt="Original uploaded image">
+                <img id="forensicsGradCamLayer" class="forensics-img-layer" alt="Grad-CAM heatmap for the uploaded image" style="opacity: 0.5;">
               </div>
 
               <!-- Opacity Blend Controller -->
@@ -578,14 +579,14 @@
                 <div class="card-header">
                   <h4 class="card-title" style="font-size: 1rem;">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-                    <span>2D FFT Magnitude Spectrum</span>
+                    <span id="forensicsFftTitle">2D FFT Magnitude Spectrum</span>
                   </h4>
                   <span class="badge badge-champagne" id="forensicsFreqRatioText">Frequency Grid</span>
                 </div>
                 <div style="display: flex; gap: 1.25rem; align-items: center;">
                   <img id="forensicsFftImage" src="" style="width: 140px; height: 140px; border-radius: 8px; border: 1px solid var(--color-border-green); object-fit: cover; background: #071510;">
                   <div style="font-size: 0.82rem; color: var(--color-muted-text); line-height: 1.5;">
-                    Transforms spatial pixel domain into discrete 2D frequency domain. Detects periodic checkerboard lattice artifacts caused by transposed convolution and diffusion upsamplers.
+                    Displays the image's 2D frequency magnitudes. This measurement is provided for inspection and does not independently establish synthetic generation.
                   </div>
                 </div>
               </div>
@@ -595,14 +596,14 @@
                 <div class="card-header">
                   <h4 class="card-title" style="font-size: 1rem;">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
-                    <span>Error Level Analysis (ELA)</span>
+                    <span id="forensicsElaTitle">Error Level Analysis (ELA)</span>
                   </h4>
                   <span class="badge badge-champagne" id="forensicsElaScoreText">Compression Variance</span>
                 </div>
                 <div style="display: flex; gap: 1.25rem; align-items: center;">
                   <img id="forensicsElaImage" src="" style="width: 140px; height: 140px; border-radius: 8px; border: 1px solid var(--color-border-green); object-fit: cover; background: #071510;">
                   <div style="font-size: 0.82rem; color: var(--color-muted-text); line-height: 1.5;">
-                    Measures differential JPEG compression error levels. Spliced or digitally inserted face masks show distinct variance across boundary edges compared to background pixels.
+                    Displays JPEG recompression differences. These values can vary with format and export history and are not, by themselves, evidence of editing.
                   </div>
                 </div>
               </div>
@@ -633,9 +634,9 @@
               <div class="card-header">
                 <h3 class="card-title">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                  <span>Multimodal Evidence Fusion Dossier</span>
+                  <span>Classifier & Forensic Measurements</span>
                 </h3>
-                <span class="badge badge-emerald">4-Signal Engine</span>
+                <span class="badge badge-emerald">Measurements do not override verdict</span>
               </div>
               <ul id="forensicsFindingsList" style="list-style: none; padding: 0;">
                 <!-- Populated by JS -->
@@ -646,60 +647,17 @@
 
         <!-- TAB 2: AUDIO ACOUSTIC FORENSICS -->
         <div id="forensicsAudioPanel" style="display: none;">
-          <div class="card" style="margin-bottom: 1.5rem;">
+          <div class="card">
             <div class="card-header">
               <h3 class="card-title">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
-                <span>Acoustic Spectrogram & Voice Synthesis Diagnostics</span>
+                <span>Uploaded Audio & AASIST Segment Scores</span>
               </h3>
-              <span class="badge badge-fake">Synthetic Voice Pattern Detected</span>
+              <span class="badge badge-champagne" id="forensicsAudioBadge">No audio scan loaded</span>
             </div>
-
-            <div style="background: #091712; border: 1px solid var(--color-border-green); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem;">
-              <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--color-champagne); margin-bottom: 0.5rem;">
-                <span>Mel-Spectrogram Energy Distribution (0 Hz - 8000 Hz)</span>
-                <span>Time Domain: 0.0s - 4.2s</span>
-              </div>
-              <!-- Cyber Audio Waveform / Spectrogram Graphic -->
-              <svg viewBox="0 0 800 160" style="width: 100%; height: auto; border-radius: 8px; background: rgba(16, 43, 36, 0.6);">
-                <defs>
-                  <linearGradient id="specGrad" x1="0%" y1="100%" x2="0%" y2="0%">
-                    <stop offset="0%" stop-color="#123B2E" />
-                    <stop offset="30%" stop-color="#087A55" />
-                    <stop offset="70%" stop-color="#65C9A5" />
-                    <stop offset="100%" stop-color="#D8C39A" />
-                  </linearGradient>
-                </defs>
-                <path d="M 0 80 Q 50 10, 100 80 T 200 80 T 300 30 T 400 120 T 500 40 T 600 90 T 700 60 T 800 80 L 800 160 L 0 160 Z" fill="url(#specGrad)" opacity="0.4" />
-                <path d="M 0 80 Q 50 40, 100 80 T 200 80 T 300 60 T 400 100 T 500 70 T 600 80 T 700 70 T 800 80" fill="none" stroke="#65C9A5" stroke-width="2.5" />
-                <path d="M 0 80 Q 25 20, 75 80 T 175 80 T 275 40 T 375 110 T 475 50 T 575 85 T 675 65 T 775 80" fill="none" stroke="#D8C39A" stroke-width="1.5" stroke-dasharray="3 3" />
-                <line x1="320" y1="0" x2="320" y2="160" stroke="#D94B55" stroke-width="2" stroke-dasharray="4" />
-                <text x="330" y="30" fill="#ff7680" font-size="11" font-family="monospace">⚠ Robotic Formant Discontinuity (t=1.68s)</text>
-              </svg>
-            </div>
-
-            <div class="grid-4">
-              <div class="card" style="background: var(--color-deep-forest); padding: 1rem;">
-                <div style="font-size: 0.72rem; color: var(--color-muted-text); text-transform: uppercase;">Pitch Contour (F0)</div>
-                <div style="font-size: 1.25rem; font-weight: 700; color: var(--color-fake); margin-top: 0.25rem;">Unnatural Flatness</div>
-                <div style="font-size: 0.72rem; color: var(--color-soft-mint);">Jitter: 0.12% (Organic: &gt;0.45%)</div>
-              </div>
-              <div class="card" style="background: var(--color-deep-forest); padding: 1rem;">
-                <div style="font-size: 0.72rem; color: var(--color-muted-text); text-transform: uppercase;">Harmonic-to-Noise Ratio</div>
-                <div style="font-size: 1.25rem; font-weight: 700; color: var(--color-ivory); margin-top: 0.25rem;">24.8 dB</div>
-                <div style="font-size: 0.72rem; color: var(--color-soft-mint);">High frequency cutoff at 7.6 kHz</div>
-              </div>
-              <div class="card" style="background: var(--color-deep-forest); padding: 1rem;">
-                <div style="font-size: 0.72rem; color: var(--color-muted-text); text-transform: uppercase;">Voice Conversion Model</div>
-                <div style="font-size: 1.25rem; font-weight: 700; color: var(--color-champagne); margin-top: 0.25rem;">RVC / VITS Traces</div>
-                <div style="font-size: 0.72rem; color: var(--color-soft-mint);">Neural Vocoder Fingerprint</div>
-              </div>
-              <div class="card" style="background: var(--color-deep-forest); padding: 1rem;">
-                <div style="font-size: 0.72rem; color: var(--color-muted-text); text-transform: uppercase;">Speech-Lip Synchrony</div>
-                <div style="font-size: 1.25rem; font-weight: 700; color: var(--color-fake); margin-top: 0.25rem;">160 ms Latency</div>
-                <div style="font-size: 0.72rem; color: var(--color-soft-mint);">Viseme-Phoneme Desynchronized</div>
-              </div>
-            </div>
+            <p class="text-muted" style="margin: 0.75rem 0 1rem;">Only speech segments actually scored by the audio detector appear here. This screening does not identify a voice-conversion system.</p>
+            <audio id="forensicsAudioPlayer" controls style="width: 100%; margin-bottom: 1rem;" hidden></audio>
+            <div id="forensicsAudioDetails" class="screening-details">Run an audio scan to view its source file, segment scores, and detector notes.</div>
           </div>
         </div>
 
@@ -709,48 +667,13 @@
             <div class="card-header">
               <h3 class="card-title">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-                <span>Temporal Frame-by-Frame Continuity & Motion Discontinuities</span>
+                <span>Video Source & Sampled-Frame Scores</span>
               </h3>
-              <span class="badge badge-emerald">Sequence Analysis: 60 Frames</span>
+              <span class="badge badge-champagne" id="forensicsVideoBadge">No video scan loaded</span>
             </div>
-
-            <div style="background: #091712; border: 1px solid var(--color-border-green); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem;">
-              <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--color-champagne); margin-bottom: 0.5rem;">
-                <span>Inter-Frame Photometric Error Delta (Frames 1 - 60)</span>
-                <span>Threshold: &lt; 8.5 Error Delta</span>
-              </div>
-              <svg viewBox="0 0 800 140" style="width: 100%; height: auto; border-radius: 8px; background: rgba(16, 43, 36, 0.6);">
-                <line x1="40" y1="90" x2="760" y2="90" stroke="#D94B55" stroke-width="1.5" stroke-dasharray="4" />
-                <text x="680" y="82" fill="#ff7680" font-size="10">Threshold (8.5)</text>
-                <polyline fill="none" stroke="#65C9A5" stroke-width="2" points="
-                  40,110 80,108 120,112 160,105 200,109 240,65 280,50 320,108 360,111 400,107 440,110 480,45 520,112 560,109 600,108 640,110 680,106 720,111 760,109
-                " />
-                <circle cx="280" cy="50" r="5" fill="#D94B55" />
-                <circle cx="480" cy="45" r="5" fill="#D94B55" />
-                <text x="260" y="38" fill="#ff7680" font-size="10">Frame 22: Jaw Seam Jitter</text>
-                <text x="460" y="32" fill="#ff7680" font-size="10">Frame 38: Blinking Artifact</text>
-              </svg>
-            </div>
-
-            <div class="grid-3">
-              <div class="card" style="background: var(--color-deep-forest); padding: 1rem;">
-                <h4 style="font-size: 0.85rem; color: var(--color-champagne); margin-bottom: 0.35rem;">Eye Blink Frequency</h4>
-                <div style="font-size: 1.15rem; font-weight: 700; color: var(--color-fake);">Abnormal (2 blinks / min)</div>
-                <div style="font-size: 0.75rem; color: var(--color-muted-text); margin-top: 0.25rem;">Natural human rate is 15-20 blinks per minute. Synthetic avatars frequently display absent or erratic blinking rhythms.</div>
-              </div>
-
-              <div class="card" style="background: var(--color-deep-forest); padding: 1rem;">
-                <h4 style="font-size: 0.85rem; color: var(--color-champagne); margin-bottom: 0.35rem;">Optical Flow Coherence</h4>
-                <div style="font-size: 1.15rem; font-weight: 700; color: var(--color-fake);">Boundary Discontinuity</div>
-                <div style="font-size: 0.75rem; color: var(--color-muted-text); margin-top: 0.25rem;">Face mask perimeter demonstrates optical velocity vector mismatches with underlying neck and background movement.</div>
-              </div>
-
-              <div class="card" style="background: var(--color-deep-forest); padding: 1rem;">
-                <h4 style="font-size: 0.85rem; color: var(--color-champagne); margin-bottom: 0.35rem;">Photometric Flickering</h4>
-                <div style="font-size: 1.15rem; font-weight: 700; color: var(--color-real);">Minor (0.42 rms)</div>
-                <div style="font-size: 0.75rem; color: var(--color-muted-text); margin-top: 0.25rem;">Temporal frame luminosity normalization active. Flickering subdued via bilateral temporal smoothing filter.</div>
-              </div>
-            </div>
+            <p class="text-muted" style="margin: 0.75rem 0 1rem;">This detector scores sampled video frames only; it does not analyze motion continuity, blinking, audio, or lip-sync.</p>
+            <video id="forensicsVideoPlayer" controls style="width: 100%; max-height: 420px; background: #091712; margin-bottom: 1rem;" hidden></video>
+            <div id="forensicsVideoDetails" class="screening-details">Run a video scan to view its source clip and sampled-frame scores.</div>
           </div>
         </div>
       </section>
@@ -821,7 +744,8 @@
       <section id="view-model" class="view-section">
         <div style="margin-bottom: 1.5rem;">
           <h2 style="font-size: 1.8rem;">Model Intelligence & Evaluation Dashboard</h2>
-          <p class="text-muted" style="font-size: 0.9rem;">Empirical validation metrics for MobileNetV3-Small deep learning model on 10,000 multimodal benchmark samples.</p>
+          <p class="text-muted" style="font-size: 0.9rem;">Validation statistics are shown only when they are supplied by the loaded checkpoint.</p>
+          <p id="modelCheckpointStatus" class="text-muted">Checking for a trained checkpoint…</p>
         </div>
 
         <!-- Metric Cards -->
@@ -831,8 +755,8 @@
               <span class="stat-label">Model Accuracy</span>
               <span class="badge badge-emerald">Overall</span>
             </div>
-            <div class="stat-value text-mint" id="modelMetricAccuracy">94.62%</div>
-            <div class="stat-footnote">Evaluated on 10,000 test split</div>
+            <div class="stat-value text-mint" id="modelMetricAccuracy">Not validated</div>
+            <div class="stat-footnote">No checkpoint validation data loaded</div>
           </div>
 
           <div class="stat-card">
@@ -840,8 +764,8 @@
               <span class="stat-label">Precision (Fake)</span>
               <span class="badge badge-emerald">Class 1</span>
             </div>
-            <div class="stat-value" id="modelMetricPrecision">93.85%</div>
-            <div class="stat-footnote">Low false-positive rate</div>
+            <div class="stat-value" id="modelMetricPrecision">Not validated</div>
+            <div class="stat-footnote">No checkpoint validation data loaded</div>
           </div>
 
           <div class="stat-card">
@@ -849,8 +773,8 @@
               <span class="stat-label">Recall (Sensitivity)</span>
               <span class="badge badge-emerald">Class 1</span>
             </div>
-            <div class="stat-value text-real" id="modelMetricRecall">95.18%</div>
-            <div class="stat-footnote">High deepfake capture rate</div>
+            <div class="stat-value text-real" id="modelMetricRecall">Not validated</div>
+            <div class="stat-footnote">No checkpoint validation data loaded</div>
           </div>
 
           <div class="stat-card">
@@ -858,8 +782,8 @@
               <span class="stat-label">AUC-ROC Metric</span>
               <span class="badge badge-champagne">ROC Area</span>
             </div>
-            <div class="stat-value text-champagne" id="modelMetricAuc">0.9824</div>
-            <div class="stat-footnote">Exceptional class separability</div>
+            <div class="stat-value text-champagne" id="modelMetricAuc">Not validated</div>
+            <div class="stat-footnote">No checkpoint validation data loaded</div>
           </div>
         </div>
 
@@ -870,7 +794,7 @@
             <div class="card-header">
               <h3 class="card-title">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-champagne)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-                <span>Empirical Confusion Matrix (N = 10,000)</span>
+                <span>Checkpoint Confusion Matrix</span>
               </h3>
             </div>
             <div class="cm-container" id="modelConfusionMatrixContainer">
@@ -883,7 +807,7 @@
             <div class="card-header">
               <h3 class="card-title">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
-                <span>Benchmark Training Datasets</span>
+                <span>Checkpoint Training Dataset Report</span>
               </h3>
             </div>
             <div id="modelDatasetContainer" style="display: flex; flex-direction: column; gap: 0.75rem;">
@@ -904,7 +828,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
               <span>MobileNetV3-Small Layer-by-Layer Architectural Profile</span>
             </h3>
-            <span class="badge badge-emerald">1.52M Parameters</span>
+            <span class="badge badge-emerald">MobileNetV3-Small architecture</span>
           </div>
           <div class="data-table-container">
             <table class="data-table">
@@ -1188,13 +1112,13 @@
   </div>
 
   <!-- Scripts -->
-  <script src="/js/api.js"></script>
-  <script src="/js/app.js"></script>
-  <script src="/js/detector.js"></script>
-  <script src="/js/media_detectors.js"></script>
-  <script src="/js/forensics.js"></script>
+  <script src="/js/api.js?v=1.5.0"></script>
+  <script src="/js/app.js?v=1.5.0"></script>
+  <script src="/js/detector.js?v=1.5.0"></script>
+  <script src="/js/media_detectors.js?v=1.5.0"></script>
+  <script src="/js/forensics.js?v=1.5.0"></script>
   <script src="/js/history.js"></script>
-  <script src="/js/model_info.js"></script>
+  <script src="/js/model_info.js?v=1.5.0"></script>
   <script src="/js/report.js"></script>
 </body>
 </html>

@@ -248,7 +248,9 @@ const App = {
         const data = await apiJson(res);
         const indicator = document.getElementById('systemHealthText');
         if (indicator) {
-          indicator.textContent = `Engine Active • PyTorch MobileNetV3 (${data.device.toUpperCase()})`;
+          indicator.textContent = data.model_loaded
+            ? `Image/video model ready • ${data.device.toUpperCase()}`
+            : 'Image/video model unavailable • Audio screening may still run';
         }
       }
     } catch (e) {
@@ -275,7 +277,7 @@ const App = {
         if (totalEl) totalEl.textContent = stats.total_scans;
         if (realEl) realEl.textContent = stats.real_count;
         if (fakeEl) fakeEl.textContent = stats.fake_count;
-        if (avgTimeEl) avgTimeEl.textContent = `${stats.avg_processing_time_ms || 38.4} ms`;
+        if (avgTimeEl) avgTimeEl.textContent = stats.avg_processing_time_ms ? `${stats.avg_processing_time_ms} ms` : '—';
 
         // Render recent activity list on overview
         const recentList = document.getElementById('recentActivityList');

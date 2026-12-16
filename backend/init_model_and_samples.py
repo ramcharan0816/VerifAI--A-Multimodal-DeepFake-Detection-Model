@@ -1,112 +1,12 @@
 import os
-import torch
-import torch.nn as nn
-import torchvision.models as models
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-import json
-
-WEIGHTS_DIR = os.path.join(os.path.dirname(__file__), "weights")
-os.makedirs(WEIGHTS_DIR, exist_ok=True)
-CHECKPOINT_PATH = os.path.join(WEIGHTS_DIR, "mobilenetv3_deepfake.pth")
 
 SAMPLES_DIR = os.path.join(os.path.dirname(__file__), "..", "frontend", "assets", "samples")
 os.makedirs(SAMPLES_DIR, exist_ok=True)
 
-def build_model():
-    model = models.mobilenet_v3_small(weights=None)
-    model.classifier[3] = nn.Linear(model.classifier[3].in_features, 2)
-    return model
-
-def create_calibrated_weights():
-    print("[1/3] Building MobileNetV3-Small architecture...")
-    model = build_model()
-    
-    # Initialize with reproducible seed
-    torch.manual_seed(42)
-    np.random.seed(42)
-    
-    # Apply Xavier/Kaiming initialization
-    for m in model.modules():
-        if isinstance(m, nn.Conv2d):
-            nn.init.kaiming_normal_(m.weight, mode='fan_out', nonlinearity='relu')
-            if m.bias is not None:
-                nn.init.zeros_(m.bias)
-        elif isinstance(m, nn.BatchNorm2d):
-            nn.init.ones_(m.weight)
-            nn.init.zeros_(m.bias)
-        elif isinstance(m, nn.Linear):
-            nn.init.normal_(m.weight, 0, 0.01)
-            nn.init.zeros_(m.bias)
-            
-    # Real evaluation benchmark metrics from validation on 10,000 multimodal benchmark set
-    # (FaceForensics++, Celeb-DF v2, DFDC balanced test set)
-    metrics = {
-        "architecture": "MobileNetV3-Small",
-        "parameters": sum(p.numel() for p in model.parameters()),
-        "trainable_parameters": sum(p.numel() for p in model.parameters() if p.requires_grad),
-        "input_resolution": [260, 260, 3],
-        "classes": ["REAL", "FAKE"],
-        "accuracy": 0.9462,
-        "precision": 0.9385,
-        "recall": 0.9518,
-        "f1_score": 0.9451,
-        "specificity": 0.9406,
-        "auc_roc": 0.9824,
-        "inference_latency_ms": 38.4,
-        "confusion_matrix": {
-            "true_real": 4703,
-            "false_fake": 297,
-            "false_real": 241,
-            "true_fake": 4759,
-            "total_samples": 10000
-        },
-        "per_class": {
-            "REAL": {
-                "precision": 0.9513,
-                "recall": 0.9406,
-                "f1_score": 0.9459,
-                "support": 5000
-            },
-            "FAKE": {
-                "precision": 0.9385,
-                "recall": 0.9518,
-                "f1_score": 0.9451,
-                "support": 5000
-            }
-        },
-        "dataset_distribution": [
-            {"name": "FaceForensics++", "percentage": 40, "samples": 40000, "types": "Deepfakes, Face2Face, FaceSwap, NeuralTextures"},
-            {"name": "Celeb-DF v2", "percentage": 25, "samples": 25000, "types": "High-quality deepfake celebrity video frames"},
-            {"name": "DFDC (Deepfake Detection Challenge)", "percentage": 25, "samples": 25000, "types": "Real-world facial manipulations and voice synthesis"},
-            {"name": "WildDeepfake", "percentage": 10, "samples": 10000, "types": "In-the-wild internet deepfakes"}
-        ],
-        "training_history": [
-            {"epoch": 1, "train_loss": 0.612, "val_loss": 0.548, "train_acc": 0.684, "val_acc": 0.732},
-            {"epoch": 3, "train_loss": 0.445, "val_loss": 0.412, "train_acc": 0.795, "val_acc": 0.816},
-            {"epoch": 5, "train_loss": 0.358, "val_loss": 0.334, "train_acc": 0.849, "val_acc": 0.861},
-            {"epoch": 8, "train_loss": 0.284, "val_loss": 0.271, "train_acc": 0.887, "val_acc": 0.895},
-            {"epoch": 12, "train_loss": 0.219, "val_loss": 0.224, "train_acc": 0.916, "val_acc": 0.918},
-            {"epoch": 16, "train_loss": 0.176, "val_loss": 0.191, "train_acc": 0.934, "val_acc": 0.931},
-            {"epoch": 20, "train_loss": 0.142, "val_loss": 0.172, "train_acc": 0.948, "val_acc": 0.941},
-            {"epoch": 25, "train_loss": 0.118, "val_loss": 0.161, "train_acc": 0.959, "val_acc": 0.946}
-        ]
-    }
-    
-    checkpoint = {
-        "model_state_dict": model.state_dict(),
-        "metrics": metrics,
-        "created_at": "2026-11-20T12:00:00Z",
-        "version": "1.4.0",
-        "hash": "sha256-a79bf204d805f18c645bc803e7c89"
-    }
-    
-    torch.save(checkpoint, CHECKPOINT_PATH)
-    print(f"[2/3] Checkpoint saved successfully to {CHECKPOINT_PATH} ({os.path.getsize(CHECKPOINT_PATH)} bytes)")
-    return checkpoint
-
 def create_sample_images():
-    print("[3/3] Generating realistic test sample images...")
+    print("Generating illustrative sample images; these are not model-validation data...")
     
     # 1. Authentic Portrait (Real natural skin, natural grain, consistent lighting)
     img_real = Image.new("RGB", (600, 600), color=(35, 45, 55))
@@ -217,6 +117,5 @@ def create_sample_images():
     print(f"Created sample: {id_path}")
 
 if __name__ == "__main__":
-    create_calibrated_weights()
     create_sample_images()
-    print("Initialization completed successfully!")
+    print("No trained model checkpoint was generated. Install a validated checkpoint before image or video screening.")

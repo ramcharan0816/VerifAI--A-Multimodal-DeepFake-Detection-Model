@@ -47,7 +47,7 @@ def extract_metadata(filepath: str, pil_img: Image.Image) -> Dict[str, Any]:
     metadata_suspicious = False
     metadata_notes = []
     if not has_exif:
-        metadata_notes.append("No hardware camera EXIF tags found (typical of web-scraped or AI-generated media).")
+        metadata_notes.append("No camera EXIF metadata found; this is common after exports or web re-encoding and does not establish manipulation.")
     else:
         metadata_notes.append(f"Camera metadata detected ({len(exif_data)} tags present).")
         
@@ -142,20 +142,15 @@ def compute_error_level_analysis(pil_img: Image.Image, output_path: str, quality
 
 def generate_gradcam_overlay(pil_img: Image.Image, cam_resized: np.ndarray, output_path: str) -> str:
     """
-    Overlays the genuine Grad-CAM heatmap over the original input image.
-    Uses JET or INFERNO colormap and alpha blending.
+    Save a transparent Grad-CAM heatmap aligned to the original input image.
     """
-    orig_np = np.array(pil_img.convert("RGB"))
-    
-    # Convert cam_resized to 8-bit heatmap
+    cam_resized = np.clip(cam_resized, 0.0, 1.0)
     heatmap = (cam_resized * 255).astype(np.uint8)
     heatmap_colored = cv2.applyColorMap(heatmap, cv2.COLORMAP_JET)
     heatmap_colored = cv2.cvtColor(heatmap_colored, cv2.COLOR_BGR2RGB)
-    
-    # Blend with original
-    overlay = cv2.addWeighted(orig_np, 0.55, heatmap_colored, 0.45, 0)
-    
-    Image.fromarray(overlay).save(output_path, quality=95)
+    alpha = (cam_resized * 210).astype(np.uint8)
+    overlay = np.dstack((heatmap_colored, alpha))
+    Image.fromarray(overlay, mode="RGBA").save(output_path)
     return output_path
 
 def fuse_forensic_evidence(
@@ -165,61 +160,33 @@ def fuse_forensic_evidence(
     ela_score: float
 ) -> Dict[str, Any]:
     """
-    Evidence Fusion Engine combining:
-    1. MobileNetV3-Small Deep Learning prediction
-    2. 2D FFT Frequency Analysis
-    3. Error Level Compression Analysis
-    4. Metadata & EXIF provenance
+    Keep the classifier verdict separate from unvalidated forensic measurements.
     """
     fake_prob = model_result["fake_score"] / 100.0
-    
-    # Frequency anomaly indicator (synthetic generators have distinct high freq ratio)
-    freq_anomaly = high_freq_ratio > 38.0
-    
-    # ELA variance indicator
-    ela_anomaly = ela_score > 12.0
-    
-    # Metadata flag
-    metadata_flag = metadata.get("metadata_suspicious", False) or not metadata.get("has_exif", False)
-    
-    # Weighted fusion score (0.0 Real to 1.0 Manipulated)
-    # Visual Model: 65%, Frequency: 15%, ELA: 12%, Metadata: 8%
-    fusion_score = (
-        (fake_prob * 0.65) +
-        ((1.0 if freq_anomaly else 0.1) * 0.15) +
-        ((min(ela_score / 25.0, 1.0)) * 0.12) +
-        ((0.8 if metadata_flag else 0.1) * 0.08)
-    )
-    
-    final_verdict = "FAKE" if fusion_score >= 0.50 else "REAL"
-    final_confidence = round((fusion_score if final_verdict == "FAKE" else (1.0 - fusion_score)) * 100.0, 1)
-    
-    # Technical explanation synthesis
-    findings = []
-    if final_verdict == "FAKE":
-        findings.append(f"PyTorch MobileNetV3-Small CNN detected synthetic facial textures with {model_result['fake_score']}% probability.")
-        if model_result.get("suspicious_regions"):
-            findings.append(f"Grad-CAM explainability localized peak activation near: {', '.join(model_result['suspicious_regions'])}.")
-        if freq_anomaly:
-            findings.append(f"2D FFT Magnitude Spectrum reveals abnormal high-frequency spectral density ({high_freq_ratio}%), indicative of convolutional upsampling grids.")
-        if ela_anomaly:
-            findings.append(f"Error Level Analysis exhibits localized JPEG compression variance ({ela_score} diff), consistent with digital boundary splicing.")
-        if not metadata.get("has_exif"):
-            findings.append("Absence of camera hardware EXIF metadata indicates web re-encoding or synthetic pipeline generation.")
-    else:
-        findings.append(f"PyTorch MobileNetV3-Small classified media as authentic with {model_result['real_score']}% probability.")
-        findings.append("Grad-CAM spatial activation demonstrates uniform biological facial features with no localized boundary anomalies.")
-        findings.append(f"2D FFT Frequency distribution conforms to organic natural scene statistics ({high_freq_ratio}% high-frequency ratio).")
-        findings.append(f"Error Level Analysis indicates uniform sensor noise and single-generation compression integrity.")
+    final_verdict = model_result["prediction"]
+    final_confidence = model_result["confidence"]
+    findings = [
+        f"MobileNetV3-Small screening score: {model_result['real_score']}% authentic and {model_result['fake_score']}% manipulated."
+    ]
+    if model_result.get("suspicious_regions"):
+        findings.append(
+            f"Grad-CAM peak attention is near {', '.join(model_result['suspicious_regions'])}; this is approximate model attention, not a manipulation mask."
+        )
+    findings.append(f"Measured high-frequency spectral ratio: {high_freq_ratio}%; this signal does not change the classifier verdict.")
+    findings.append(f"Measured mean JPEG error level: {ela_score}; this signal does not change the classifier verdict.")
+    if not metadata.get("has_exif"):
+        findings.append("No camera EXIF metadata was found; metadata absence alone is not evidence of manipulation.")
+    if metadata.get("metadata_suspicious"):
+        findings.append("Image software metadata was found; it is provenance context, not proof of manipulation.")
         
     return {
         "verdict": final_verdict,
         "confidence": final_confidence,
-        "fusion_score": round(fusion_score, 4),
-        "visual_model_weight": 0.65,
-        "frequency_weight": 0.15,
-        "compression_weight": 0.12,
-        "metadata_weight": 0.08,
+        "fusion_score": round(fake_prob, 4),
+        "visual_model_weight": 1.0,
+        "frequency_weight": 0.0,
+        "compression_weight": 0.0,
+        "metadata_weight": 0.0,
         "high_freq_ratio": high_freq_ratio,
         "ela_score": ela_score,
         "findings": findings,
