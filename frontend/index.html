@@ -1,0 +1,1010 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VERIFAI — Intelligent Media Verification & Deepfake Detection</title>
+  <meta name="description" content="Advanced AI-powered image verification platform designed to identify manipulated digital media through deep learning and multimodal forensics.">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="navbar">
+    <div class="brand-container" data-nav-view="overview">
+      <img src="/assets/logo.svg" alt="VerifAI Shield" class="brand-logo-svg">
+      <div class="brand-text-block">
+        <span class="brand-name">VERIFAI</span>
+        <span class="brand-tagline">See Beyond the Fake.</span>
+      </div>
+    </div>
+
+    <ul class="nav-links">
+      <li><a class="nav-link active" data-nav-view="overview">Dashboard</a></li>
+      <li><a class="nav-link" data-nav-view="detector">AI Detector</a></li>
+      <li><a class="nav-link" data-nav-view="forensics">Forensics Lab</a></li>
+      <li><a class="nav-link" data-nav-view="history">Scan History</a></li>
+      <li><a class="nav-link" data-nav-view="model">Model Insights</a></li>
+      <li><a class="nav-link" data-nav-view="workflow">How It Works</a></li>
+      <li><a class="nav-link" data-nav-view="about">About</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <button class="btn btn-primary" data-nav-view="detector">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+        <span>Analyze Media</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Layout Container -->
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="app-sidebar">
+      <div class="sidebar-heading">Forensic Workspace</div>
+      <ul class="sidebar-menu">
+        <li>
+          <a class="sidebar-item active" data-sidebar-view="overview">
+            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+            <span>Overview</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-item" data-sidebar-view="detector">
+            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            <span>Media Detector</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-item" data-sidebar-view="forensics">
+            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+            <span>Forensic Analysis</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-item" data-sidebar-view="history">
+            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <span>Scan History</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-heading" style="margin-top: 1.5rem;">Intelligence</div>
+      <ul class="sidebar-menu">
+        <li>
+          <a class="sidebar-item" data-sidebar-view="model">
+            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+            <span>Model Intelligence</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-item" data-sidebar-view="workflow">
+            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+            <span>Technology</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-item" data-sidebar-view="about">
+            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            <span>About</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-item" data-sidebar-view="settings">
+            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span>Settings</span>
+          </a>
+        </li>
+      </ul>
+
+      <!-- System status indicator card -->
+      <div class="sidebar-status-card">
+        <div class="status-indicator">
+          <span class="pulse-dot"></span>
+          <span id="systemHealthText">Engine Active • HOG + SVM demo classifier</span>
+        </div>
+        <div style="font-size: 0.72rem; color: var(--color-muted-text); margin-top: 0.25rem;">
+          Image 256×256 • Audio 16 kHz • Video ROI
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Dynamic Content Region -->
+    <main class="app-content">
+
+      <!-- ===================================================================
+           VIEW 1: OVERVIEW / HOMEPAGE EXPERIENCE
+           =================================================================== -->
+      <section id="view-overview" class="view-section active">
+        
+        <!-- Hero Section -->
+        <div class="hero-wrapper">
+          <canvas id="heroCanvas"></canvas>
+          <div class="hero-content">
+            <span class="badge badge-champagne">
+              <span class="pulse-dot" style="background: var(--color-champagne); box-shadow: 0 0 8px var(--color-champagne);"></span>
+              Next-Gen Multimodal Media Forensics
+            </span>
+            <h1 class="hero-headline">See Beyond the Fake.</h1>
+            <p class="hero-subheading">
+              Advanced AI-powered image verification designed to identify manipulated digital media through deep learning, spatial explainability, and forensic evidence fusion.
+            </p>
+            <div class="hero-cta-group">
+              <button class="btn btn-primary" data-nav-view="detector">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                <span>Analyze Media</span>
+              </button>
+              <button class="btn btn-champagne" data-nav-view="workflow">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                <span>Explore Technology</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-visual-card">
+            <div class="hero-shield-graphic">
+              <img src="/assets/logo.svg" style="width: 130px; height: 130px;" alt="VerifAI Shield">
+            </div>
+            <div style="border-top: 1px solid var(--color-border-green); padding-top: 1rem; margin-top: 0.5rem;">
+              <div style="display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 0.35rem;">
+                <span class="text-muted">Model Architecture</span>
+                <span class="text-mint" style="font-weight: 600;">HOG + Linear SVM</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 0.35rem;">
+                <span class="text-muted">Demo Holdout Accuracy</span>
+                <span class="text-ivory" style="font-weight: 700;">100%*</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.78rem;">
+                <span class="text-muted">Evaluation Scope</span>
+                <span class="text-champagne" style="font-weight: 600;">Generated demo images</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashboard Stats Overview -->
+        <div class="grid-4" style="margin-bottom: 2rem;">
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Total Media Scanned</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            </div>
+            <div class="stat-value" id="statTotalScans">0</div>
+            <div class="stat-footnote">Persistent SQLite Audit Records</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Authentic (Real)</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-real)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            </div>
+            <div class="stat-value text-real" id="statRealScans">0</div>
+            <div class="stat-footnote">Verified Organic Artifacts</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Manipulated (Fake)</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-fake)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+            </div>
+            <div class="stat-value text-fake" id="statFakeScans">0</div>
+            <div class="stat-footnote">Deepfakes & Synthetic Media Intercepted</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Inference Engine Speed</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-champagne)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+            </div>
+            <div class="stat-value" id="statAvgTime">—</div>
+            <div class="stat-footnote">Image HOG-SVM · Audio &amp; Video RBF-SVM</div>
+          </div>
+        </div>
+
+        <!-- Recent Activity Section -->
+        <div class="card" style="margin-bottom: 2.5rem;">
+          <div class="card-header">
+            <h3 class="card-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+              <span>Recent Forensic Verifications</span>
+            </h3>
+            <button class="btn btn-outline btn-sm" data-nav-view="history">View Complete Log</button>
+          </div>
+          <div id="recentActivityList">
+            <!-- Dynamic recent records -->
+          </div>
+        </div>
+
+        <!-- Why Deepfake Detection Matters -->
+        <div style="margin-bottom: 3rem;">
+          <div style="text-align: center; max-width: 680px; margin: 0 auto 2rem auto;">
+            <span class="badge badge-emerald">Critical Cybersecurity Landscape</span>
+            <h2 style="font-size: 2rem; margin-top: 0.5rem;">Why Deepfake Detection Matters</h2>
+            <p class="text-muted" style="margin-top: 0.5rem;">The rapid democratization of generative AI poses systemic vulnerabilities to digital trust, biometric identification, and information integrity.</p>
+          </div>
+
+          <div class="grid-4">
+            <div class="card">
+              <div style="width: 40px; height: 40px; border-radius: 8px; background: rgba(8, 122, 85, 0.25); display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>
+              </div>
+              <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem;">Misinformation & Elections</h4>
+              <p class="text-muted" style="font-size: 0.85rem;">Fabricated video and voice cloning manipulate public discourse and disrupt democratic voting processes through synthetic narratives.</p>
+            </div>
+
+            <div class="card">
+              <div style="width: 40px; height: 40px; border-radius: 8px; background: rgba(8, 122, 85, 0.25); display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              </div>
+              <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem;">Biometric & KYC Fraud</h4>
+              <p class="text-muted" style="font-size: 0.85rem;">Synthetic identity injection bypasses standard remote liveness detection in banking, fintech, and digital government identity verification.</p>
+            </div>
+
+            <div class="card">
+              <div style="width: 40px; height: 40px; border-radius: 8px; background: rgba(8, 122, 85, 0.25); display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              </div>
+              <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem;">Digital Evidence Tampering</h4>
+              <p class="text-muted" style="font-size: 0.85rem;">Criminal and civil judicial hearings require verifiable, transparent chains of custody and explainable forensic validation of surveillance footage.</p>
+            </div>
+
+            <div class="card">
+              <div style="width: 40px; height: 40px; border-radius: 8px; background: rgba(8, 122, 85, 0.25); display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              </div>
+              <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem;">Corporate Reputation</h4>
+              <p class="text-muted" style="font-size: 0.85rem;">Executive impersonation and CEO voice cloning fraud inflict multimillion-dollar financial and reputational damage on enterprises.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Frequently Asked Questions -->
+        <div class="card" style="margin-bottom: 3rem;">
+          <div class="card-header">
+            <h3 class="card-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-champagne)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              <span>Frequently Asked Forensic Questions</span>
+            </h3>
+          </div>
+
+          <div class="accordion-item open">
+            <div class="accordion-header">
+              <span>What does the current accuracy score measure?</span>
+              <span class="text-mint">+</span>
+            </div>
+            <div class="accordion-body">
+              The bundled HOG + linear SVM classifier scores 100% on a fixed 200-image held-out split of generated stylized demo illustrations. This is a software demo result only; it does not measure performance on real photos, videos, or deepfakes.
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <div class="accordion-header">
+              <span>How should I read the model evidence map?</span>
+              <span class="text-mint">+</span>
+            </div>
+            <div class="accordion-body">
+              The current demo classifier uses HOG feature contributions to create an approximate evidence map. It is not a pixel-precise explanation and should not be treated as forensic evidence.
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <div class="accordion-header">
+              <span>Does VerifAI store or retain uploaded investigative media?</span>
+              <span class="text-mint">+</span>
+            </div>
+            <div class="accordion-body">
+              VerifAI adheres to strict enterprise privacy protocols. Uploaded media is processed entirely within a localized secure sandbox. Users retain full cryptographic custody with local SHA-256 provenance hashes and can purge history records at any time.
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ===================================================================
+           VIEW 2: AI DETECTOR WORKSPACE
+           =================================================================== -->
+      <section id="view-detector" class="view-section">
+        
+        <div style="margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+          <div>
+            <h2 style="font-size: 1.8rem;">Media Forensic Workstation</h2>
+            <p class="text-muted" style="font-size: 0.9rem;">Choose an image, audio clip, or video to review in the appropriate media section.</p>
+          </div>
+          <button class="btn btn-outline btn-sm" id="btnResetWorkspace">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            <span>Reset Workspace</span>
+          </button>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:1rem; gap:1rem;">
+          <div class="card" style="padding:1.1rem;">
+            <div class="text-mint" style="font-size:.72rem; font-weight:700; text-transform:uppercase;">Image Detection</div>
+            <h3 style="margin:.35rem 0;">Images</h3>
+            <p class="text-muted" style="font-size:.82rem; margin-bottom:.8rem;">JPG, PNG, WEBP · up to 15 MB</p>
+            <input type="file" id="imageOnlyInput" accept=".jpg,.jpeg,.png,.webp" hidden>
+            <button class="btn btn-outline btn-sm" type="button" data-upload-button="imageOnlyInput">Choose Image</button>
+          </div>
+          <div class="card" style="padding:1.1rem;">
+            <div class="text-mint" style="font-size:.72rem; font-weight:700; text-transform:uppercase;">Audio Detection</div>
+            <h3 style="margin:.35rem 0;">Audio</h3>
+            <p class="text-muted" style="font-size:.82rem; margin-bottom:.8rem;">MP3, WAV, M4A, AAC, OGG, FLAC · up to 10 MB</p>
+            <input type="file" id="audioOnlyInput" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac" hidden>
+            <button class="btn btn-outline btn-sm" type="button" data-upload-button="audioOnlyInput">Choose Audio</button>
+          </div>
+          <div class="card" style="padding:1.1rem;">
+            <div class="text-mint" style="font-size:.72rem; font-weight:700; text-transform:uppercase;">Video Detection</div>
+            <h3 style="margin:.35rem 0;">Video</h3>
+            <p class="text-muted" style="font-size:.82rem; margin-bottom:.8rem;">MP4, MOV, MKV, WEBM, AVI · up to 25 MB</p>
+            <input type="file" id="videoOnlyInput" accept=".mp4,.mov,.mkv,.webm,.avi" hidden>
+            <button class="btn btn-outline btn-sm" type="button" data-upload-button="videoOnlyInput">Choose Video</button>
+          </div>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div class="upload-dropzone" id="uploadDropzone">
+          <input type="file" id="imageFileInput" accept=".jpg,.jpeg,.png,.webp,.mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,.mov,.mkv,.webm,.avi" style="display: none;">
+          <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <div class="upload-title">Drop an image, audio, or video file here</div>
+          <div class="upload-subtitle">Images up to 15 MB · Audio up to 10 MB · Video up to 25 MB</div>
+          <div class="upload-subtitle" style="margin-top:-0.8rem; color:var(--color-mint);">Image HOG-SVM, Audio Acoustic RBF-SVM, and Video Spatio-Temporal engines active.</div>
+          <button class="btn btn-primary" type="button" onclick="document.getElementById('imageFileInput').click()">Browse Media</button>
+        </div>
+
+        <!-- Sample Images Ribbon -->
+        <div class="samples-bar">
+          <span style="font-size: 0.8rem; color: var(--color-champagne); font-weight: 600;">Test Instant Samples:</span>
+          <div class="sample-chip" data-sample-name="authentic_portrait_1.jpg">
+            <span>🛡️ Authentic Portrait</span>
+          </div>
+          <div class="sample-chip" data-sample-name="authentic_id_photo_2.jpg">
+            <span>🛡️ Corporate ID Photo</span>
+          </div>
+          <div class="sample-chip" data-sample-name="deepfake_faceswap_1.jpg">
+            <span>⚠ Deepfake Face Swap</span>
+          </div>
+          <div class="sample-chip" data-sample-name="synthetic_diffusion_1.jpg">
+            <span>⚠ Diffusion AI Portrait</span>
+          </div>
+          <label for="sampleLibrarySelect" style="font-size: 0.8rem; color: var(--color-muted-text);">Demo library</label>
+          <select id="sampleLibrarySelect" aria-label="Choose a labeled demo image">
+            <option value="">Loading demo images…</option>
+          </select>
+        </div>
+
+        <!-- Preview & Analysis Stage -->
+        <div class="preview-stage" id="previewStage" style="display: none;">
+          <!-- Media Preview Card -->
+          <div class="card" style="padding: 1.25rem;">
+            <div class="card-header" style="margin-bottom: 0.75rem;">
+              <div>
+                <span class="text-champagne" style="font-size: 0.72rem; text-transform: uppercase;">INSPECTED MEDIA</span>
+                <div id="previewFilename" style="font-weight: 700; font-size: 0.95rem;">sample.jpg</div>
+              </div>
+              <span class="badge badge-emerald" id="previewFilesize">-- KB</span>
+            </div>
+
+            <div class="preview-media-container">
+              <img id="previewImageElement" class="preview-img" alt="Preview Image" style="display:none;">
+              <video id="previewVideoElement" class="preview-img" controls playsinline style="display:none;"></video>
+              <audio id="previewAudioElement" controls style="display:none; width:100%;"></audio>
+              <!-- Laser Scanning Radar Animation -->
+              <div class="scan-laser-overlay" id="scanLaserOverlay">
+                <div class="scan-laser-line"></div>
+              </div>
+            </div>
+
+            <div id="scanProgressSteps"></div>
+
+            <div style="margin-top: 1.25rem; display: flex; gap: 1rem;">
+              <button class="btn btn-primary" id="btnStartAnalysis" style="flex: 1;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                <span>Run Deepfake Analysis</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Advanced Result Panel -->
+          <div class="card" id="analysisResultContainer" style="display: none; padding: 1.5rem;">
+            <!-- Verdict Banner -->
+            <div id="resultVerdictBanner" class="verdict-banner"></div>
+
+            <!-- Probability Split Bar -->
+            <div class="probability-bar-wrapper">
+              <div class="prob-labels">
+                <span id="probLabelReal" class="text-real">Authentic Score: --%</span>
+                <span id="probLabelFake" class="text-fake">Manipulated Score: --%</span>
+              </div>
+              <div class="prob-track">
+                <div id="probFillReal" class="prob-fill-real" style="width: 50%;"></div>
+                <div id="probFillFake" class="prob-fill-fake" style="width: 50%;"></div>
+              </div>
+            </div>
+
+            <!-- Meta details grid -->
+            <div style="background: var(--color-deep-forest); border: 1px solid var(--color-border-green); border-radius: 10px; padding: 1rem; margin: 1.25rem 0;">
+              <div class="grid-2" style="font-size: 0.82rem; gap: 0.75rem;">
+                <div>
+                  <span class="text-muted">Analysis ID:</span>
+                  <div id="resultAnalysisId" class="text-mint" style="font-family: var(--font-mono); font-weight: 600;">--</div>
+                </div>
+                <div>
+                  <span class="text-muted">Inference Latency:</span>
+                  <div id="resultDuration" class="text-ivory" style="font-weight: 600;">-- ms</div>
+                </div>
+                <div>
+                  <span class="text-muted">Neural Model:</span>
+                  <div id="resultModelArch" class="text-ivory">HOG + linear SVM (demo classifier)</div>
+                </div>
+                <div>
+                  <span class="text-muted">Cryptographic Hash:</span>
+                  <div id="resultSha256" class="text-muted" style="font-family: var(--font-mono); font-size: 0.72rem;">--</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action buttons -->
+            <div style="display: flex; gap: 0.85rem; flex-wrap: wrap;">
+              <button class="btn btn-outline" style="flex: 1;" data-nav-view="forensics">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <span>Deep-Dive Forensics</span>
+              </button>
+              <button class="btn btn-champagne" style="flex: 1;" onclick="ReportModule.printReport()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                <span>Download Report</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ===================================================================
+           VIEW 3: DIGITAL FORENSICS PANEL
+           =================================================================== -->
+      <section id="view-forensics" class="view-section">
+        <div style="margin-bottom: 1.5rem;">
+          <h2 style="font-size: 1.8rem;">Digital Forensics & Visual Explainability</h2>
+          <p id="forensicsDescription" class="text-muted" style="font-size: 0.9rem;">The uploaded image stays as the source layer. Adjust the evidence overlay to inspect the model's approximate attention; highlighted areas are not pixel-precise manipulation masks.</p>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 2rem;">
+          <!-- HOG evidence-map opacity blend card -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+                <span id="forensicsMapTitle">Uploaded Image &amp; Evidence Overlay</span>
+              </h3>
+              <span class="badge badge-emerald" id="forensicsMapBadge">Demo classifier</span>
+            </div>
+
+            <div class="forensics-viewer-box">
+              <figure class="forensics-image-panel">
+                <figcaption id="forensicsOriginalCaption">Original uploaded image</figcaption>
+                <img id="forensicsOriginalLayer" class="forensics-img-layer" alt="Original uploaded media" src="/assets/samples/deepfake_faceswap_1.jpg">
+              </figure>
+              <figure class="forensics-image-panel">
+                <figcaption id="forensicsOverlayCaption">Model evidence overlay (same image)</figcaption>
+                <img id="forensicsGradCamLayer" class="forensics-img-layer" alt="Approximate evidence overlay derived from the uploaded image" style="opacity: 0.5; display: none;">
+              </figure>
+            </div>
+
+            <!-- Opacity Blend Controller -->
+            <div class="forensics-slider-control">
+              <span style="font-size: 0.78rem; color: var(--color-muted-text);">Original input (0%)</span>
+              <input type="range" id="gradCamOpacitySlider" class="range-slider" min="0" max="100" value="100">
+              <span style="font-size: 0.78rem; color: var(--color-mint);" id="gradCamOpacityValue">100%</span>
+              <span style="font-size: 0.78rem; color: var(--color-champagne);">Evidence overlay (100%)</span>
+            </div>
+
+            <!-- Suspicious Regions Locator -->
+            <div style="margin-top: 1.25rem; border-top: 1px solid var(--color-border-green); padding-top: 1rem;">
+              <div id="forensicsRegionsTitle" style="font-size: 0.75rem; color: var(--color-champagne); text-transform: uppercase; margin-bottom: 0.5rem; font-weight: 600;">
+                Suspicious Regions Localized
+              </div>
+              <div id="forensicsSuspiciousRegions" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <span class="badge badge-emerald">Run an analysis to inspect localized evidence</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Frequency & Compression Analysis -->
+          <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <!-- 2D FFT Spectrogram -->
+            <div class="card">
+              <div class="card-header">
+                <h4 class="card-title" style="font-size: 1rem;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                  <span id="forensicsFftTitle">2D FFT Magnitude Spectrum</span>
+                </h4>
+                <span class="badge badge-champagne" id="forensicsFreqRatioText">Frequency Grid</span>
+              </div>
+              <div style="display: flex; gap: 1.25rem; align-items: center;">
+                <img id="forensicsFftImage" style="width: 140px; height: 140px; border-radius: 8px; border: 1px solid var(--color-border-green); object-fit: cover; background: #071510; display: none;">
+                <div style="font-size: 0.82rem; color: var(--color-muted-text); line-height: 1.5;">
+                  Transforms spatial or temporal media into frequency domain. Detects periodic checkerboard upsampling grids in images/video and vocoder cutoff bands in audio.
+                </div>
+              </div>
+            </div>
+
+            <!-- Error Level Analysis (ELA) -->
+            <div class="card">
+              <div class="card-header">
+                <h4 class="card-title" style="font-size: 1rem;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+                  <span id="forensicsElaTitle">Error Level Analysis (ELA)</span>
+                </h4>
+                <span class="badge badge-champagne" id="forensicsElaScoreText">Compression Variance</span>
+              </div>
+              <div style="display: flex; gap: 1.25rem; align-items: center;">
+                <img id="forensicsElaImage" style="width: 140px; height: 140px; border-radius: 8px; border: 1px solid var(--color-border-green); object-fit: cover; background: #071510; display: none;">
+                <div style="font-size: 0.82rem; color: var(--color-muted-text); line-height: 1.5;">
+                  Measures JPEG compression error differentials, inter-frame video temporal residuals, or acoustic spectral flux discontinuities across boundaries.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Evidence Fusion & Provenance Breakdown -->
+        <div class="grid-2">
+          <!-- Metadata Table -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-champagne)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                <span>Technical Provenance & Metadata</span>
+              </h3>
+            </div>
+            <div class="data-table-container">
+              <table class="data-table">
+                <tbody id="forensicsMetadataBody">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Fusion Findings List -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                <span>Multimodal Evidence Fusion Dossier</span>
+              </h3>
+              <span class="badge badge-emerald">4-Signal Engine</span>
+            </div>
+            <ul id="forensicsFindingsList" style="list-style: none; padding: 0;">
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ===================================================================
+           VIEW 4: SCAN HISTORY
+           =================================================================== -->
+      <section id="view-history" class="view-section">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+          <div>
+            <h2 style="font-size: 1.8rem;">Analysis History & Audit Log</h2>
+            <p class="text-muted" style="font-size: 0.9rem;">Review, search, and export past media verifications persisted in SQLite.</p>
+          </div>
+          <div style="display: flex; gap: 0.75rem;">
+            <button class="btn btn-champagne btn-sm" id="btnExportHistoryJson">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>Export JSON</span>
+            </button>
+            <button class="btn btn-danger btn-sm" id="btnClearHistory">Clear All Records</button>
+          </div>
+        </div>
+
+        <!-- Filter & Search Toolbar -->
+        <div class="card" style="padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <div style="display: flex; gap: 0.5rem;">
+              <button class="btn btn-outline btn-sm active" data-history-filter="ALL">All Media</button>
+              <button class="btn btn-outline btn-sm" data-history-filter="REAL">Authentic Only</button>
+              <button class="btn btn-outline btn-sm" data-history-filter="FAKE">Manipulated Only</button>
+            </div>
+            <div style="position: relative; width: 280px;">
+              <input type="text" id="historySearchInput" placeholder="Search filename or ID..." 
+                     style="width: 100%; padding: 0.5rem 0.85rem; border-radius: 8px; background: var(--color-deep-forest); border: 1px solid var(--color-border-green); color: var(--color-ivory); font-size: 0.85rem;">
+            </div>
+          </div>
+        </div>
+
+        <!-- History Table -->
+        <div class="data-table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Thumbnail</th>
+                <th>Filename & Ref</th>
+                <th>Classification</th>
+                <th>Confidence</th>
+                <th>Resolution</th>
+                <th>Processing</th>
+                <th>Timestamp</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+          <div id="historyEmptyState" style="text-align: center; padding: 3rem; color: var(--color-muted-text); display: none;">
+            No scan records found matching your filter criteria.
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ===================================================================
+           VIEW 5: MODEL INTELLIGENCE DASHBOARD
+           =================================================================== -->
+      <section id="view-model" class="view-section">
+        <div style="margin-bottom: 1.5rem;">
+          <h2 style="font-size: 1.8rem;">Model Intelligence & Evaluation Dashboard</h2>
+          <p class="text-muted" id="modelEvaluationScope" style="font-size: 0.9rem;">Held-out evaluation on generated demo illustrations only.</p>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="grid-4" style="margin-bottom: 2rem;">
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Model Accuracy</span>
+              <span class="badge badge-emerald">Overall</span>
+            </div>
+            <div class="stat-value text-mint" id="modelMetricAccuracy">—</div>
+            <div class="stat-footnote">Generated demo images only</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Precision (Fake)</span>
+              <span class="badge badge-emerald">Class 1</span>
+            </div>
+            <div class="stat-value" id="modelMetricPrecision">—</div>
+            <div class="stat-footnote">Fake precision on demo split</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Recall (Sensitivity)</span>
+              <span class="badge badge-emerald">Class 1</span>
+            </div>
+            <div class="stat-value text-real" id="modelMetricRecall">—</div>
+            <div class="stat-footnote">Fake recall on demo split</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">AUC-ROC Metric</span>
+              <span class="badge badge-champagne">ROC Area</span>
+            </div>
+            <div class="stat-value text-champagne" id="modelMetricAuc">—</div>
+            <div class="stat-footnote">ROC-AUC on demo split</div>
+          </div>
+        </div>
+
+        <!-- Confusion Matrix & Training Charts -->
+        <div class="grid-2" style="margin-bottom: 2rem;">
+          <!-- Confusion Matrix -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-champagne)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                <span id="modelConfusionCount">Held-out confusion matrix</span>
+              </h3>
+            </div>
+            <div class="cm-container" id="modelConfusionMatrixContainer">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Dataset Distribution -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
+                <span>Evaluation Dataset</span>
+              </h3>
+            </div>
+            <div id="modelDatasetContainer" style="display: flex; flex-direction: column; gap: 0.75rem;">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Loss and Accuracy Trajectory Curves -->
+        <div id="modelTrainingChartsContainer" style="margin-bottom: 2rem;">
+          <!-- SVG Charts Rendered by JS -->
+        </div>
+
+        <!-- Architecture Layer Summary -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-mint)" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+              <span>Classifier Feature Pipeline</span>
+            </h3>
+            <span class="badge badge-emerald">Demo classifier</span>
+          </div>
+          <div class="data-table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Layer Index</th>
+                  <th>Module Architecture Type</th>
+                  <th>Tensor Output Dimensions</th>
+                </tr>
+              </thead>
+              <tbody id="modelLayerTableBody">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ===================================================================
+           VIEW 6: HOW IT WORKS / TECHNOLOGY
+           =================================================================== -->
+      <section id="view-workflow" class="view-section">
+        <div style="margin-bottom: 1.5rem;">
+          <h2 style="font-size: 1.8rem;">How VerifAI Works: 4-Stage Architectural Pipeline</h2>
+          <p class="text-muted" style="font-size: 0.9rem;">From image ingestion through HOG feature extraction, demo classification, and evidence fusion.</p>
+        </div>
+
+        <div class="grid-4" style="margin-bottom: 2.5rem;">
+          <div class="card" style="border-top: 3px solid var(--color-mint);">
+            <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-mint); margin-bottom: 0.5rem;">01</div>
+            <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem;">Media Ingestion</h4>
+            <p class="text-muted" style="font-size: 0.85rem; line-height: 1.5;">
+              Client uploads image to FastAPI backend. System computes SHA-256 cryptographic checksum, validates MIME type (JPG/PNG/WEBP), and extracts hardware camera EXIF provenance.
+            </p>
+          </div>
+
+          <div class="card" style="border-top: 3px solid var(--color-emerald);">
+            <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-emerald); margin-bottom: 0.5rem;">02</div>
+            <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem;">256×256 HOG Features</h4>
+            <p class="text-muted" style="font-size: 0.85rem; line-height: 1.5;">
+              OpenCV converts the image to grayscale, resizes it to 256×256, and extracts oriented-gradient histograms.
+            </p>
+          </div>
+
+          <div class="card" style="border-top: 3px solid var(--color-champagne);">
+            <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-champagne); margin-bottom: 0.5rem;">03</div>
+            <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem;">Linear SVM Classification</h4>
+            <p class="text-muted" style="font-size: 0.85rem; line-height: 1.5;">
+              A scikit-learn linear SVM trained on the generated demo illustrations predicts REAL vs FAKE. The evaluation score applies only to this synthetic image set.
+            </p>
+          </div>
+
+          <div class="card" style="border-top: 3px solid var(--color-real);">
+            <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-real); margin-bottom: 0.5rem;">04</div>
+            <h4 style="font-size: 1.05rem; margin-bottom: 0.5rem;">Evidence Map & Image Signals</h4>
+            <p class="text-muted" style="font-size: 0.85rem; line-height: 1.5;">
+              HOG feature contributions form an approximate evidence map. The app also computes FFT and ELA indicators and saves the result to SQLite.
+            </p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 2rem;">
+          <div class="card-header">
+            <h3 class="card-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-champagne)" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+              <span>Classifier Feature Pipeline</span>
+            </h3>
+          </div>
+          <div class="grid-2" style="font-size: 0.88rem; gap: 1.5rem; color: var(--color-ivory);">
+            <div>
+              <h4 style="color: var(--color-soft-mint); margin-bottom: 0.5rem;">Histogram of Oriented Gradients</h4>
+              <p class="text-muted" style="line-height: 1.6;">
+                HOG summarizes local edge directions in small image cells. These features are scaled and passed to a linear SVM for the generated demo-image classification task.
+              </p>
+            </div>
+            <div>
+              <h4 style="color: var(--color-champagne); margin-bottom: 0.5rem;">Evaluation Limits</h4>
+              <p class="text-muted" style="line-height: 1.6;">
+                The generated images share a simple, repeated visual style. High held-out accuracy here can reflect those generator artifacts and does not establish performance on real deepfakes.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ===================================================================
+           VIEW 7: ABOUT & TECHNOLOGY
+           =================================================================== -->
+      <section id="view-about" class="view-section">
+        <div style="margin-bottom: 1.5rem;">
+          <h2 style="font-size: 1.8rem;">About VerifAI Platform</h2>
+          <p class="text-muted" style="font-size: 0.9rem;">Multimodal Deepfake Tracing and Detection System for Digital Authenticity and Forensic Trust.</p>
+        </div>
+
+        <div class="card" style="margin-bottom: 2rem; line-height: 1.7;">
+          <h3 style="font-size: 1.25rem; color: var(--color-champagne); margin-bottom: 1rem;">Abstract & System Overview</h3>
+          <p style="color: var(--color-ivory); margin-bottom: 1rem;">
+            <strong>VerifAI</strong> is a multimodal deepfake tracing and detection system developed to identify, analyse, and explain manipulated digital media, including images, videos, and audio files. The rapid growth of artificial intelligence-based generation and editing tools has made it increasingly difficult to distinguish authentic content from synthetic or altered media. Such content can be used to spread misinformation, commit identity fraud, manipulate public opinion, and create misleading digital evidence. Conventional verification methods generally depend on manual inspection or single-modality detection models. These approaches may be slow, difficult to scale, vulnerable to new generation techniques, and unable to provide a clear explanation for their decisions. VerifAI addresses these limitations through a unified, evidence-based forensic workflow.
+          </p>
+          <p class="text-muted" style="margin-bottom: 1rem;">
+            The system combines several complementary forms of analysis. The visual analysis module examines facial structure, skin texture, blending boundaries, lighting, shadows, reflections, and other spatial artefacts that may indicate manipulation. For audio-based media, the system analyses spectrograms and acoustic characteristics to identify synthetic voice patterns. Metadata analysis further examines file information, encoding details, timestamps, and compression traces that reveal editing history.
+          </p>
+          <p class="text-muted">
+            The outputs of these specialised modules are combined by an evidence fusion engine. Instead of relying on one prediction, the engine integrates the available signals to generate a single authenticity verdict, such as Real or Manipulated, along with a confidence score and an evidence breakdown. Heatmaps, timelines, and module-level scores help users understand which features influenced the decision rather than receiving only an unexplained classification.
+          </p>
+        </div>
+
+        <div class="grid-3" style="margin-bottom: 2rem;">
+          <div class="card">
+            <h4 style="color: var(--color-mint); margin-bottom: 0.5rem;">Core Technology Stack</h4>
+            <ul style="font-size: 0.85rem; color: var(--color-muted-text); padding-left: 1.2rem; line-height: 1.8;">
+              <li>Python 3.10 Backend</li>
+              <li>OpenCV HOG + scikit-learn linear SVM demo classifier</li>
+              <li>PyTorch MobileNetV3 prototype checkpoint (untrained)</li>
+              <li>FastAPI Async REST Architecture</li>
+              <li>OpenCV & SciPy FFT 2D Spectrum</li>
+              <li>SQLite Forensic Database</li>
+              <li>Custom Emerald Trust CSS & Vanilla ES6+</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h4 style="color: var(--color-champagne); margin-bottom: 0.5rem;">Target Applications</h4>
+            <ul style="font-size: 0.85rem; color: var(--color-muted-text); padding-left: 1.2rem; line-height: 1.8;">
+              <li>Investigative Journalism Fact-Checking</li>
+              <li>Fintech & Banking KYC Liveness</li>
+              <li>Social Media Trust & Safety Moderation</li>
+              <li>Law Enforcement Digital Forensics</li>
+              <li>Corporate Security & CEO Impersonation</li>
+              <li>Judicial Digital Evidence Verification</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h4 style="color: var(--color-soft-mint); margin-bottom: 0.5rem;">Future Roadmap</h4>
+            <ul style="font-size: 0.85rem; color: var(--color-muted-text); padding-left: 1.2rem; line-height: 1.8;">
+              <li>Real-time RTSP/WebRTC video stream analysis</li>
+              <li>C2PA cryptographic watermark verification</li>
+              <li>Cross-modal lip-sync audio alignment</li>
+              <li>Mobile on-device edge deployment (ONNX)</li>
+              <li>Adversarial perturbation defenses</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ===================================================================
+           VIEW 8: SETTINGS & CONFIGURATION
+           =================================================================== -->
+      <section id="view-settings" class="view-section">
+        <div style="margin-bottom: 1.5rem;">
+          <h2 style="font-size: 1.8rem;">Platform Settings & Engine Parameters</h2>
+          <p class="text-muted" style="font-size: 0.9rem;">Configure classification thresholds, database retention, and inference acceleration.</p>
+        </div>
+
+        <div class="card" style="max-width: 750px; margin-bottom: 2rem;">
+          <div class="card-header">
+            <h3 class="card-title">Detection Sensitivity Threshold</h3>
+          </div>
+          <div style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.5rem;">
+              <span>Manipulation Classification Threshold</span>
+              <span class="text-mint" id="thresholdValDisplay">50% (Standard Balanced)</span>
+            </div>
+            <input type="range" min="30" max="80" value="50" class="range-slider" style="width: 100%;" oninput="document.getElementById('thresholdValDisplay').textContent = this.value + '%' + (this.value > 50 ? ' (High Specificity)' : ' (High Sensitivity)')">
+          </div>
+
+          <div class="card-header" style="border-top: 1px solid var(--color-border-green); padding-top: 1.25rem;">
+            <h3 class="card-title">Hardware Acceleration</h3>
+          </div>
+          <div style="font-size: 0.88rem; color: var(--color-muted-text); margin-bottom: 1.5rem;">
+            Execution Device: <strong class="text-ivory">CPU (Optimized with Intel MKL / AVX2)</strong><br>
+            Tensor Precision: <strong class="text-ivory">Float32 Single Precision</strong>
+          </div>
+
+          <div class="card-header" style="border-top: 1px solid var(--color-border-green); padding-top: 1.25rem;">
+            <h3 class="card-title">Data Privacy & Retention Policy</h3>
+          </div>
+          <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1rem;">
+            Temporary media uploaded during analysis is isolated within the local secure sandbox and can be wiped immediately.
+          </p>
+          <button class="btn btn-outline btn-sm" onclick="App.showToast('Retention policy active: Zero external cloud telemetry.', 'success')">
+            Verify Data Boundary
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Detailed Forensic Dossier Inspection Modal -->
+  <div class="modal-backdrop" id="historyDetailModal">
+    <div class="modal-card">
+      <button class="modal-close-btn" onclick="HistoryModule.closeModal()">✕</button>
+      <div id="historyDetailModalContent"></div>
+    </div>
+  </div>
+
+  <!-- Premium Cybersecurity Footer -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem;">
+          <img src="/assets/logo.svg" style="width: 28px; height: 28px;" alt="VerifAI Logo">
+          <span style="font-weight: 800; font-size: 1.25rem; letter-spacing: 0.05em; color: var(--color-ivory);">VERIFAI</span>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--color-muted-text); max-width: 320px; line-height: 1.6;">
+          Next-generation multimodal deepfake tracing, digital media verification, and explainable AI forensic intelligence platform.
+        </p>
+      </div>
+
+      <div>
+        <h4 style="font-size: 0.85rem; text-transform: uppercase; color: var(--color-champagne); margin-bottom: 1rem; letter-spacing: 0.05em;">Forensic Tools</h4>
+        <ul style="list-style: none; font-size: 0.85rem; color: var(--color-muted-text); line-height: 2;">
+          <li><a data-nav-view="detector" style="color: inherit; text-decoration: none; cursor: pointer;">Media Detector</a></li>
+          <li><a data-nav-view="forensics" style="color: inherit; text-decoration: none; cursor: pointer;">Classifier Evidence Map</a></li>
+          <li><a data-nav-view="forensics" style="color: inherit; text-decoration: none; cursor: pointer;">2D FFT Spectrum</a></li>
+          <li><a data-nav-view="history" style="color: inherit; text-decoration: none; cursor: pointer;">Audit History</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 style="font-size: 0.85rem; text-transform: uppercase; color: var(--color-champagne); margin-bottom: 1rem; letter-spacing: 0.05em;">Intelligence</h4>
+        <ul style="list-style: none; font-size: 0.85rem; color: var(--color-muted-text); line-height: 2;">
+          <li><a data-nav-view="model" style="color: inherit; text-decoration: none; cursor: pointer;">Model Evaluation</a></li>
+          <li><a data-nav-view="workflow" style="color: inherit; text-decoration: none; cursor: pointer;">Pipeline Architecture</a></li>
+          <li><a data-nav-view="about" style="color: inherit; text-decoration: none; cursor: pointer;">Abstract & Objectives</a></li>
+          <li><a data-nav-view="settings" style="color: inherit; text-decoration: none; cursor: pointer;">System Settings</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 style="font-size: 0.85rem; text-transform: uppercase; color: var(--color-champagne); margin-bottom: 1rem; letter-spacing: 0.05em;">Forensic Security</h4>
+        <div style="font-size: 0.82rem; color: var(--color-muted-text); line-height: 1.6;">
+          <div>SHA-256 Media Checksum</div>
+          <div>C2PA Metadata Compatible</div>
+          <div>Local PyTorch Execution</div>
+          <div style="margin-top: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span class="pulse-dot"></span>
+            <span class="text-mint">Engine Ready • v1.4.0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div>© 2026 VERIFAI. "See Beyond the Fake." All Rights Reserved.</div>
+      <div style="display: flex; gap: 1.5rem;">
+        <span>Digital Media Verification Protocol</span>
+        <span>Enterprise Cybersecurity</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="/js/app.js?v=1.4.6"></script>
+  <script src="/js/detector.js?v=1.4.6"></script>
+  <script src="/js/forensics.js?v=1.4.6"></script>
+  <script src="/js/history.js?v=1.4.6"></script>
+  <script src="/js/model_info.js?v=1.4.6"></script>
+  <script src="/js/report.js?v=1.4.6"></script>
+</body>
+</html>
