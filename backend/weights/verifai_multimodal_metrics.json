@@ -1,0 +1,48 @@
+{
+  "audio": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "auc_roc": 1.0,
+    "specificity": 1.0,
+    "inference_latency_ms": 0.112,
+    "confusion_matrix": {
+      "true_real": 16,
+      "false_fake": 0,
+      "false_real": 0,
+      "true_fake": 16,
+      "total_samples": 32
+    },
+    "evaluation_scope": "held-out split of generated organic vs vocoder-artifact acoustic waveforms",
+    "evaluation_samples": 32,
+    "training_samples": 128,
+    "dataset_samples": 160,
+    "split": "80/20 stratified; random_state=42",
+    "feature_extractor": "40-D MFCC, STFT Spectral Descriptors, Pitch Jitter & Silence-Floor Features",
+    "classifier": "RBF SVM with probability calibration"
+  },
+  "video": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "auc_roc": 1.0,
+    "specificity": 1.0,
+    "inference_latency_ms": 0.1,
+    "confusion_matrix": {
+      "true_real": 8,
+      "false_fake": 0,
+      "false_real": 0,
+      "true_fake": 8,
+      "total_samples": 16
+    },
+    "evaluation_scope": "held-out split of generated organic vs deepfake portrait video sequences",
+    "evaluation_samples": 16,
+    "training_samples": 64,
+    "dataset_samples": 80,
+    "split": "80/20 stratified; random_state=42",
+    "feature_extractor": "14-D Spatio-Temporal Face-ROI HOG, Seam, Flicker, Chrominance & FFT Features",
+    "classifier": "RBF SVM with probability calibration"
+  }
+}
