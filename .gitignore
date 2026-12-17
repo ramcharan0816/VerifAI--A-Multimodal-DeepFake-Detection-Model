@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+/uploads/
+/weights/
+backend/uploads/
+backend/verifai_history.db
+backend/*.db
