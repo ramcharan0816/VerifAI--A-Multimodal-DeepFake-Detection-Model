@@ -66,6 +66,7 @@
             <span>Forensic Analysis</span>
           </a>
         </li>
+        <li><a class="sidebar-item" data-sidebar-view="advanced-forensics"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg><span>Advanced Forensic Analysis</span></a></li>
         <li>
           <a class="sidebar-item" data-sidebar-view="history">
             <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
@@ -417,6 +418,7 @@
           <div class="card" id="analysisResultContainer" style="display: none; padding: 1.5rem;">
             <!-- Verdict Banner -->
             <div id="resultVerdictBanner" class="verdict-banner"></div>
+            <button id="investigateFurtherButton" class="btn btn-outline" style="display:none;margin:.75rem 0;">Investigate Further</button>
 
             <!-- Probability Split Bar -->
             <div class="probability-bar-wrapper">
@@ -466,6 +468,21 @@
           </div>
         </div>
 
+      </section>
+
+      <section id="view-advanced-forensics" class="view-section">
+        <div class="advanced-head card"><div><span class="badge badge-emerald">SECOND-STAGE INVESTIGATION</span><h2>Advanced Forensic Analysis</h2><p class="text-muted">Continue an existing investigation with the stored media and evidence.</p></div><div class="advanced-case"><small>INVESTIGATION ID</small><strong id="advancedCaseId">Select a record</strong><button class="btn btn-primary btn-sm" id="advancedRunButton">Run further analysis</button></div></div>
+        <div id="advancedEmpty" class="card advanced-empty">Open an investigation from a detection result or scan history to begin.</div>
+        <div id="advancedDashboard" hidden><div class="grid-2 advanced-grid">
+          <article class="card"><h3>Original Media Viewer</h3><div class="advanced-media-wrap"><img id="advancedOriginal" alt="Original investigation media"></div><label class="advanced-zoom">Zoom <input id="advancedZoom" type="range" min="100" max="250" value="100"></label></article>
+          <article class="card"><h3>AI Explainability Heatmap</h3><div class="advanced-media-wrap"><img id="advancedHeatmap" alt="Grad-CAM evidence overlay"></div><label class="advanced-zoom">Overlay opacity <input id="advancedOpacity" type="range" min="0" max="100" value="70"></label></article>
+          <article class="card"><h3>Multiple Model Prediction Comparison</h3><div id="advancedModels"></div><p id="advancedModelNote" class="text-muted"></p></article>
+          <article class="card"><h3>Frequency-Domain Analysis</h3><img id="advancedFft" class="advanced-evidence-img" alt="FFT spectrum"><p id="advancedFrequency" class="text-muted"></p></article>
+          <article class="card"><h3>Facial Landmark Analysis</h3><div id="advancedFaces" class="advanced-metric">Awaiting analysis</div><p class="text-muted">Face localization only; this installation does not provide facial landmarks.</p></article>
+          <article class="card"><h3>Evidence and Metadata</h3><div id="advancedMetadata" class="advanced-metadata"></div></article>
+          <article class="card"><h3>Temporal Frame Analysis</h3><div id="advancedFrames" class="advanced-frames">Existing video frame evidence appears here.</div></article>
+          <article class="card"><h3>Suspicious Region Detection</h3><div id="advancedRegions" class="advanced-metric">No additional region model installed.</div></article>
+        </div><article class="card advanced-summary"><h3>Final Forensic Summary</h3><p id="advancedSummary"></p><button class="btn btn-outline btn-sm" id="advancedReportButton">Download investigation report</button></article></div>
       </section>
 
 
@@ -1000,9 +1017,11 @@
   </footer>
 
   <!-- Scripts -->
+  <script src="/js/api.js?v=1.4.6"></script>
   <script src="/js/app.js?v=1.4.6"></script>
   <script src="/js/detector.js?v=1.4.6"></script>
   <script src="/js/forensics.js?v=1.4.6"></script>
+  <script src="/js/advanced_forensics.js?v=1.0.0"></script>
   <script src="/js/history.js?v=1.4.6"></script>
   <script src="/js/model_info.js?v=1.4.6"></script>
   <script src="/js/report.js?v=1.4.6"></script>

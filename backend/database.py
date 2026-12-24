@@ -151,6 +151,22 @@ def get_scan_by_id(scan_id: Any) -> Optional[Dict[str, Any]]:
             pass
     return item
 
+def update_advanced_forensics(scan_id: str, result: Dict[str, Any]) -> bool:
+    conn = get_connection()
+    row = conn.execute("SELECT forensic_data FROM scans WHERE analysis_id = ?", (scan_id,)).fetchone()
+    if not row:
+        conn.close()
+        return False
+    try:
+        forensic_data = json.loads(row["forensic_data"] or "{}")
+    except (TypeError, json.JSONDecodeError):
+        forensic_data = {}
+    forensic_data["advanced_forensics"] = result
+    conn.execute("UPDATE scans SET forensic_data = ? WHERE analysis_id = ?", (json.dumps(forensic_data), scan_id))
+    conn.commit()
+    conn.close()
+    return True
+
 def delete_scan(scan_id: Any) -> bool:
     conn = get_connection()
     cursor = conn.cursor()

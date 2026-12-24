@@ -12,9 +12,10 @@ from fastapi.responses import JSONResponse, FileResponse
 from PIL import Image
 import uvicorn
 
-from database import init_db, save_scan, get_scans, get_scan_by_id, delete_scan, clear_all_scans, get_stats
+from database import init_db, save_scan, get_scans, get_scan_by_id, update_advanced_forensics, delete_scan, clear_all_scans, get_stats
 from model import model_service
 from media_forensics import audio_service, video_service
+from advanced_forensics import analyze_stored_media
 from forensics import (
     calculate_sha256,
     extract_metadata,
@@ -398,6 +399,34 @@ async def get_single_history(scan_id: str):
     if not scan:
         raise HTTPException(status_code=404, detail="Scan record not found.")
     return scan
+
+@app.post("/api/forensics/{scan_id}/analyze")
+async def analyze_advanced_forensics(scan_id: str):
+    """Append second-stage evidence to an existing investigation without re-uploading media."""
+    record = get_scan_by_id(scan_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Investigation record not found.")
+    filename = os.path.basename(record.get("file_path", ""))
+    path = os.path.join(UPLOADS_DIR, filename)
+    if not filename or not os.path.isfile(path):
+        raise HTTPException(status_code=410, detail="The original media is no longer available for further analysis.")
+    started = time.perf_counter()
+    result = {
+        "analysis_timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "original_prediction": {"label": record["prediction"], "confidence": record["confidence"], "model": (record.get("forensic_data") or {}).get("model_result", {}).get("architecture", "VerifAI screening model"), "independent": False},
+        "additional_models": [],
+        "model_availability": {"status": "unavailable", "reason": "No separately trained XceptionNet, EfficientNet, or ViT deepfake checkpoint is installed. ImageNet weights are not authenticity classifiers, so no additional REAL/FAKE scores are reported."},
+        "evidence": {},
+        "processing": {"device": "CPU", "model_versions": {"face_localization": "OpenCV Haar cascade"}},
+        "summary": "Second-stage review completed using available evidence. No independent deepfake classifier weights are installed."
+    }
+    try:
+        result["evidence"] = analyze_stored_media(path, record, (512, 512))
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="The stored media could not be decoded for advanced analysis.") from exc
+    result["processing"]["processing_time_ms"] = round((time.perf_counter() - started) * 1000, 2)
+    update_advanced_forensics(scan_id, result)
+    return get_scan_by_id(scan_id)
 
 @app.delete("/api/history/{scan_id}")
 async def delete_single_history(scan_id: str):

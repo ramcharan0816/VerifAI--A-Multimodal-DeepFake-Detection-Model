@@ -129,6 +129,7 @@ const HistoryModule = {
             <button class="btn btn-outline btn-sm" onclick="HistoryModule.openDetailModal('${safeId}')">
               Dossier
             </button>
+            <button class="btn btn-primary btn-sm" onclick="AdvancedForensicsModule.openRecord('${safeId}')">Investigate</button>
             <button class="btn btn-danger btn-sm" onclick="HistoryModule.deleteRecord('${safeId}')">
               ✕
             </button>

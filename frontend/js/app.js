@@ -41,7 +41,7 @@ const App = {
     
     // Check initial hash route
     const hash = window.location.hash.replace('#', '');
-    if (hash && ['overview', 'detector', 'forensics', 'history', 'model', 'workflow', 'about', 'settings'].includes(hash)) {
+    if (hash && ['overview', 'detector', 'forensics', 'advanced-forensics', 'history', 'model', 'workflow', 'about', 'settings'].includes(hash)) {
       this.switchView(hash);
     } else {
       this.switchView('overview');
@@ -96,6 +96,8 @@ const App = {
       window.HistoryModule.loadHistory();
     } else if (viewName === 'model' && window.ModelInfoModule) {
       window.ModelInfoModule.loadModelInfo();
+    } else if (viewName === 'advanced-forensics' && window.AdvancedForensicsModule) {
+      window.AdvancedForensicsModule.loadRouteRecord();
     } else if (viewName === 'forensics' && window.ForensicsModule) {
       if (this.activeScanData) {
         window.ForensicsModule.populateForensicsView(this.activeScanData);

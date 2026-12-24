@@ -301,6 +301,8 @@ const DetectorModule = {
 
     const isInconclusive = data.prediction === 'INCONCLUSIVE';
     const isReal = data.prediction === 'REAL';
+    const investigateButton = document.getElementById('investigateFurtherButton');
+    if (investigateButton) investigateButton.style.display = data.prediction === 'FAKE' ? 'inline-flex' : 'none';
     const verdictBanner = document.getElementById('resultVerdictBanner');
     if (verdictBanner) {
       verdictBanner.className = `verdict-banner ${isInconclusive ? '' : isReal ? 'real' : 'fake'}`;
