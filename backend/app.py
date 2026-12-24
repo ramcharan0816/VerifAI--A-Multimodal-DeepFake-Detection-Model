@@ -103,6 +103,7 @@ async def list_samples():
 @app.post("/api/analyze/image")
 async def analyze_image(file: UploadFile = File(...)):
     original_name = os.path.basename(file.filename or "upload.jpg")
+    unique_id = f"VFY-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6].upper()}"
     # Validate extension
     file_ext = os.path.splitext(original_name)[1].lower()
     if file_ext not in ALLOWED_EXTENSIONS:
