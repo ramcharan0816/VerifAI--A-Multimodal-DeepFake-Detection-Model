@@ -2,6 +2,7 @@
 const IS_LOCAL_VERIFAI = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 const CONFIGURED_API_ORIGIN = window.VERIFAI_API_ORIGIN || document.querySelector('meta[name="verifai-api-origin"]')?.content || '';
 const VERIFAI_API_ORIGIN = (IS_LOCAL_VERIFAI ? '' : CONFIGURED_API_ORIGIN).replace(/\/+$/, '');
+window.verifaiApiConfigured = IS_LOCAL_VERIFAI || Boolean(CONFIGURED_API_ORIGIN.trim());
 window.verifaiApiOrigin = VERIFAI_API_ORIGIN || window.location.origin;
 window.apiUrl = (path) => `${VERIFAI_API_ORIGIN}${path.startsWith('/') ? path : `/${path}`}`;
 window.mediaUrl = (path) => path && path.startsWith('/uploads/') ? window.apiUrl(path) : path;
@@ -10,6 +11,9 @@ window.apiJson = async (response) => {
   try {
     return JSON.parse(body);
   } catch {
+    if (!window.verifaiApiConfigured) {
+      throw new Error('The deployed frontend has no FastAPI URL configured. Set the verifai-api-origin meta tag in frontend/index.html to your Render service URL, then redeploy Vercel.');
+    }
     if ([502, 503, 504].includes(response.status)) {
       throw new Error(`The detection service returned HTTP ${response.status}. It may still be starting; wait a moment and try again.`);
     }

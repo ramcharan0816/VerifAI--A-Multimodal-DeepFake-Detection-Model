@@ -194,7 +194,9 @@ class DeepfakeModelService:
                 bundle = _joblib.load(DEMO_CLASSIFIER_PATH)
                 self.demo_classifier = bundle["classifier"]
                 self.metrics = bundle.get("metrics", {})
-                self.device = _torch.device("cpu")
+                # The HOG-SVM path never calls PyTorch. Keep torch unloaded so
+                # small Render instances do not fall through to MobileNet.
+                self.device = "cpu"
                 self.model = None
                 self.transform = None
                 self.explainer = None
@@ -292,7 +294,11 @@ class DeepfakeModelService:
             scaler = self.demo_classifier.named_steps["scaler"]
             svm = self.demo_classifier.named_steps["svm"]
             standardized = (hog_features[0] - scaler.mean_) / scaler.scale_
-            contribution = (standardized * svm.coef_[0]).reshape(15, 15, 64).sum(axis=2)
+            weighted_features = standardized * svm.coef_[0]
+            # Each HOG block contains 2×2 cells × 9 orientation bins = 36
+            # values. Derive the per-block width from the fitted vector so
+            # the spatial explanation stays aligned with the active extractor.
+            contribution = weighted_features.reshape(15, 15, -1).sum(axis=2)
             sign = -1.0 if pred_label == "FAKE" else 1.0
             evidence = np.maximum(sign * contribution, 0.0)
             if evidence.max() > 1e-8:

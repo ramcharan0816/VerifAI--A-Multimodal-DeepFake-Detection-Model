@@ -55,7 +55,7 @@ const HistoryModule = {
 
   async loadHistory() {
     try {
-      const res = await fetch('/api/history?limit=100');
+      const res = await apiFetch(apiUrl('/api/history?limit=100'));
       if (res.ok) {
         const data = await res.json();
         this.historyRecords = data.scans || [];
@@ -144,7 +144,7 @@ const HistoryModule = {
     let record = this.historyRecords.find(r => r.analysis_id === analysisId);
     if (!record) {
       try {
-        const res = await fetch(`/api/history/${encodeURIComponent(analysisId)}`);
+        const res = await apiFetch(apiUrl(`/api/history/${encodeURIComponent(analysisId)}`));
         if (res.ok) record = await res.json();
       } catch (_) {}
     }
@@ -229,7 +229,7 @@ const HistoryModule = {
     let record = this.historyRecords.find(r => r.analysis_id === analysisId);
     if (!record) {
       try {
-        const response = await fetch(`/api/history/${encodeURIComponent(analysisId)}`);
+        const response = await apiFetch(apiUrl(`/api/history/${encodeURIComponent(analysisId)}`));
         if (response.ok) record = await response.json();
       } catch (_) {}
     }
@@ -245,7 +245,7 @@ const HistoryModule = {
   async deleteRecord(analysisId) {
     if (!confirm(`Delete scan record ${analysisId}?`)) return;
     try {
-      const res = await fetch(`/api/history/${analysisId}`, { method: 'DELETE' });
+      const res = await apiFetch(apiUrl(`/api/history/${encodeURIComponent(analysisId)}`), { method: 'DELETE' });
       if (res.ok) {
         App.showToast(`Deleted record ${analysisId}`, 'info');
         this.historyRecords = this.historyRecords.filter(r => r.analysis_id !== analysisId);
@@ -259,7 +259,7 @@ const HistoryModule = {
 
   async clearAllHistory() {
     try {
-      const res = await fetch('/api/history', { method: 'DELETE' });
+      const res = await apiFetch(apiUrl('/api/history'), { method: 'DELETE' });
       if (res.ok) {
         App.showToast('All scan records cleared', 'info');
         this.historyRecords = [];

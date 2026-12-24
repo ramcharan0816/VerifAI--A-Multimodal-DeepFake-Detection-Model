@@ -11,7 +11,7 @@ const ModelInfoModule = {
 
   async loadModelInfo() {
     try {
-      const res = await fetch('/api/model/info');
+      const res = await apiFetch(apiUrl('/api/model/info'));
       if (res.ok) {
         this.modelData = await res.json();
         this.renderMetrics();

@@ -83,7 +83,7 @@ const DetectorModule = {
     const select = document.getElementById('sampleLibrarySelect');
     if (!select) return;
     try {
-      const response = await fetch('/api/samples');
+      const response = await apiFetch(apiUrl('/api/samples'));
       if (!response.ok) throw new Error('Could not load demo images');
       const data = await response.json();
       select.replaceChildren(new Option('Choose a demo image…', ''));
@@ -245,12 +245,12 @@ const DetectorModule = {
         const formData = new FormData();
         formData.append('file', this.selectedFile);
         const endpoint = this.selectedKind === 'image' ? '/api/analyze/image' : '/api/analyze/media';
-        response = await fetch(endpoint, {
+        response = await apiFetch(apiUrl(endpoint), {
           method: 'POST',
           body: formData
         });
       } else {
-        response = await fetch(`/api/analyze/sample/${encodeURIComponent(this.selectedSampleName)}`, {
+        response = await apiFetch(apiUrl(`/api/analyze/sample/${encodeURIComponent(this.selectedSampleName)}`), {
           method: 'POST'
         });
       }
@@ -260,7 +260,10 @@ const DetectorModule = {
         try {
           const err = await response.json();
           errDetail = err.detail || errDetail;
-        } catch (_) {}
+        } catch (_) {
+          if (!window.verifaiApiConfigured) errDetail = 'The deployed frontend has no FastAPI URL configured. Set verifai-api-origin in frontend/index.html to your Render service URL, then redeploy Vercel.';
+          else errDetail = `Analysis endpoint returned HTTP ${response.status}. Check the FastAPI service logs.`;
+        }
         throw new Error(errDetail);
       }
 

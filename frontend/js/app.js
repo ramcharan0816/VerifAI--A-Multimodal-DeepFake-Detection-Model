@@ -102,7 +102,7 @@ const App = {
       if (this.activeScanData) {
         window.ForensicsModule.populateForensicsView(this.activeScanData);
       } else {
-        fetch('/api/history?limit=1&offset=0')
+        apiFetch(apiUrl('/api/history?limit=1&offset=0'))
           .then(response => response.ok ? response.json() : null)
           .then(data => {
             const latest = data?.scans?.[0];
@@ -166,7 +166,7 @@ const App = {
 
   async checkSystemHealth() {
     try {
-      const res = await fetch('/api/health');
+      const res = await apiFetch(apiUrl('/api/health'));
       if (res.ok) {
         const data = await res.json();
         const indicator = document.getElementById('systemHealthText');
@@ -184,7 +184,7 @@ const App = {
 
   async loadDashboardStats() {
     try {
-      const res = await fetch('/api/dashboard/stats');
+      const res = await apiFetch(apiUrl('/api/dashboard/stats'));
       if (res.ok) {
         const stats = await res.json();
         const totalEl = document.getElementById('statTotalScans');
