@@ -3,6 +3,7 @@
 import os
 import sys
 import time
+from functools import lru_cache
 from typing import Any, Dict, List, Optional, Tuple
 
 # Ensure backend directory is on sys.path so that `from forensics import ...` and
@@ -13,11 +14,9 @@ if BACKEND_DIR not in sys.path:
 
 import cv2
 import joblib
-import librosa
 import numpy as np
 import soundfile as sf
 from PIL import Image
-from scipy import signal
 
 from forensics import (
     calculate_sha256,
@@ -56,6 +55,13 @@ VIDEO_FEATURE_NAMES = [
 ]
 
 
+@lru_cache(maxsize=1)
+def _get_librosa():
+    """Load the audio feature stack only when an audio file is analyzed."""
+    import librosa
+    return librosa
+
+
 def _safe_float(val: Any, default: float = 0.0) -> float:
     try:
         out = float(val)
@@ -70,6 +76,7 @@ def _safe_float(val: Any, default: float = 0.0) -> float:
 
 def load_audio_signal(filepath: str, target_sr: int = TARGET_SAMPLE_RATE) -> Tuple[np.ndarray, int, Dict[str, Any]]:
     """Decode audio file to mono float32 waveform and extract container metadata."""
+    librosa = _get_librosa()
     native_sr = target_sr
     channels = 1
     duration_sec = 0.0
@@ -158,6 +165,7 @@ def load_audio_signal(filepath: str, target_sr: int = TARGET_SAMPLE_RATE) -> Tup
 
 def extract_audio_features(y: np.ndarray, sr: int = TARGET_SAMPLE_RATE) -> Tuple[np.ndarray, Dict[str, float]]:
     """Extract a fixed 40-D acoustic feature vector plus interpretable forensic metrics."""
+    librosa = _get_librosa()
     y = np.asarray(y, dtype=np.float32)
     y = np.nan_to_num(y, nan=0.0, posinf=0.0, neginf=0.0)
     if len(y) < MIN_AUDIO_SAMPLES:
@@ -274,6 +282,7 @@ def render_audio_visuals(
     fake_score_pct: float,
 ) -> Tuple[float, float]:
     """Render waveform anomaly timeline, STFT spectrogram, and spectral-flux residual map."""
+    librosa = _get_librosa()
     y_norm = y / max(float(np.max(np.abs(y))), 1e-6)
     if len(y_norm) < MIN_AUDIO_SAMPLES:
         y_norm = np.pad(y_norm, (0, MIN_AUDIO_SAMPLES - len(y_norm)), mode="constant")
@@ -534,9 +543,9 @@ class AudioDeepfakeService:
 _FACE_CASCADE = None
 
 
-def _get_face_cascade() -> Optional[cv2.CascadeClassifier]:
+def _get_face_cascade() -> Optional[Any]:
     global _FACE_CASCADE
-    if _FACE_CASCADE is None:
+    if _FACE_CASCADE is None and hasattr(cv2, "CascadeClassifier") and hasattr(cv2, "data"):
         cascade_path = os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
         if os.path.exists(cascade_path):
             _FACE_CASCADE = cv2.CascadeClassifier(cascade_path)
