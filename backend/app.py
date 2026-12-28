@@ -440,16 +440,17 @@ async def dashboard_stats():
 async def model_info():
     metrics = model_service.metrics
     uses_demo_classifier = model_service.demo_classifier is not None
+    uses_trained_onnx = model_service.onnx_net is not None
     accuracy = metrics.get("accuracy")
     dataset_samples = metrics.get("dataset_samples", 0)
     audio_metrics = audio_service.metrics or {}
     video_metrics = video_service.metrics or {}
     return {
-        "model_name": "VerifAI HOG + Linear SVM Demo Classifier" if uses_demo_classifier else "Untrained MobileNetV3-Small fallback",
-        "framework": "OpenCV + scikit-learn + librosa" if uses_demo_classifier else "PyTorch 2.x",
-        "input_resolution": "256 × 256 grayscale (Image) · 16 kHz (Audio) · Keyframe ROI (Video)" if uses_demo_classifier else "260 × 260 RGB",
-        "parameters": 8100 if uses_demo_classifier else metrics.get("parameters", 0),
-        "trainable_parameters": 8100 if uses_demo_classifier else metrics.get("trainable_parameters", 0),
+        "model_name": "VerifAI MobileNetV3-Small Face Detector" if uses_trained_onnx else "VerifAI HOG + Linear SVM Demo Classifier" if uses_demo_classifier else "Untrained MobileNetV3-Small fallback",
+        "framework": "OpenCV DNN (ONNX)" if uses_trained_onnx else "OpenCV + scikit-learn + librosa" if uses_demo_classifier else "PyTorch 2.x",
+        "input_resolution": "224 × 224 RGB face crop" if uses_trained_onnx else "256 × 256 grayscale (Image) · 16 kHz (Audio) · Keyframe ROI (Video)" if uses_demo_classifier else "260 × 260 RGB",
+        "parameters": metrics.get("parameters", 0) if uses_trained_onnx else 8100 if uses_demo_classifier else metrics.get("parameters", 0),
+        "trainable_parameters": metrics.get("trainable_parameters", 0) if uses_trained_onnx else 8100 if uses_demo_classifier else metrics.get("trainable_parameters", 0),
         "classes": ["REAL", "FAKE"],
         "metrics": {
             "accuracy": accuracy,
@@ -466,7 +467,7 @@ async def model_info():
         "modalities": {
             "image": {
                 "loaded": model_service.is_loaded,
-                "architecture": "HOG + Linear SVM (256x256)",
+                "architecture": metrics.get("architecture", "HOG + Linear SVM (256x256)"),
                 "metrics": metrics,
             },
             "audio": {

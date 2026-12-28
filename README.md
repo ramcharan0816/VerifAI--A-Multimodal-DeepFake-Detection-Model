@@ -38,14 +38,14 @@ The visual identity is modeled after sophisticated cybersecurity operations cent
 ## 🧠 Model Architecture & Forensic Engine
 
 - **Demo Classifier**: OpenCV HOG features + scikit-learn linear SVM
-- **Uploaded Images**: The bundled classifier is trained/evaluated on generated stylized illustrations only. Arbitrary uploaded images are marked INCONCLUSIVE rather than presenting unsupported REAL/FAKE predictions. The sample-analysis endpoint remains available for the bundled demo set.
+- **Uploaded Images**: The bundled HOG/SVM returns a clearly labeled, unvalidated demo estimate. It was trained on generated stylized illustrations and is not reliable for real photographs. Use the DFDC/FaceForensics training workflow in `FACE_MODEL_TRAINING.md` before treating predictions as useful on real face images.
 - **Input Resolution**: `256 × 256` grayscale
 - **Evaluation**: 99.5% accuracy, 100% precision, 99% recall, 99.5% F1, 100% specificity, and 1.0 ROC-AUC on a fixed 201-image stratified held-out split (80/20, seed 42) from the generated demo illustration set
 - **Evaluation Scope**: Generated stylized illustrations only; this score does not estimate performance on real photos, videos, or deepfakes
 - **Evidence Map**: Approximate spatial HOG block contributions, not a pixel-precise explanation
 - **Frequency Domain**: 2D Fast Fourier Transform (FFT) magnitude spectrum highlighting checkerboard upsampler grids
 - **Compression Artifacts**: Error Level Analysis (ELA) measuring JPEG compression differential
-- **Model Training**: Run `python backend/train_demo_classifier.py` to reproduce the held-out evaluation and write the full-data demo classifier. The reported score is specific to this generated toy dataset and must not be described as benchmark or forensic accuracy.
+- **Model Training**: `python backend/train_demo_classifier.py` reproduces only the generated illustration demo. For face manipulation, prepare labeled face crops with `backend/prepare_face_dataset.py` and train/evaluate with `backend/train_face_detector.py`; see `FACE_MODEL_TRAINING.md` for DFDC and FaceForensics++ access and cross-dataset evaluation steps.
 
 ---
 
@@ -56,7 +56,10 @@ verifai/
 ├── backend/
 │   ├── app.py                      # FastAPI application with REST API & static routing
 │   ├── model.py                    # HOG-SVM demo classifier and model service
-│   ├── train_demo_classifier.py    # Reproducible training and held-out evaluation
+│   ├── train_demo_classifier.py    # Reproducible illustration demo training
+│   ├── prepare_face_dataset.py     # Extract grouped face crops from DFDC/FF++ videos
+│   ├── merge_face_manifests.py     # Merge crops without losing source IDs
+│   ├── train_face_detector.py      # Train and cross-dataset evaluate MobileNetV3-Small
 │   ├── forensics.py                # 2D FFT, ELA, EXIF metadata, evidence fusion engine
 │   ├── database.py                 # SQLite persistent history & analytics
 │   ├── init_model_and_samples.py   # Checkpoint initializer & sample generator
@@ -110,7 +113,7 @@ Visit **`http://localhost:8000`** in any modern web browser.
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Service status, device (CPU/CUDA), model load verification |
 | `GET` | `/api/samples` | List bundled demo images and available ground-truth labels |
-| `POST` | `/api/analyze/image` | Analyze upload for forensic features; returns INCONCLUSIVE because the bundled image classifier is validated only on generated demo illustrations |
+| `POST` | `/api/analyze/image` | Analyze an uploaded image; returns a model estimate plus image-forensic findings, with the demo model's validation limits clearly identified |
 | `POST` | `/api/analyze/media` | Accept audio (10 MB) or video (25 MB); runs modality-specific audio/video classifiers |
 | `POST` | `/api/analyze/sample/{name}` | Analyze one of the bundled demo samples |
 | `GET` | `/api/history` | Query persistent SQLite scan history with search/filter |

@@ -1,4 +1,5 @@
 import os
+import json
 import time
 import numpy as np
 from PIL import Image
@@ -7,6 +8,8 @@ from typing import Dict, Any, Tuple, Optional
 
 WEIGHTS_PATH = os.path.join(os.path.dirname(__file__), "weights", "mobilenetv3_deepfake.pth")
 DEMO_CLASSIFIER_PATH = os.path.join(os.path.dirname(__file__), "weights", "verifai_demo_hog_svm.joblib")
+TRAINED_ONNX_PATH = os.path.join(os.path.dirname(__file__), "weights", "verifai_face_detector.onnx")
+TRAINED_METRICS_PATH = os.path.join(os.path.dirname(__file__), "weights", "verifai_face_detector_metrics.json")
 
 HOG_WIN_SIZE = (256, 256)
 HOG_BLOCK_SIZE = (32, 32)
@@ -184,7 +187,29 @@ class DeepfakeModelService:
         self.classes = ["REAL", "FAKE"]
         self.metrics = {}
         self.demo_classifier = None
+        self.onnx_net = None
+        self.fake_threshold = 0.5
+        self.temperature = 1.0
         self.is_loaded = False
+
+        if os.path.isfile(TRAINED_ONNX_PATH):
+            try:
+                self.onnx_net = cv2.dnn.readNetFromONNX(TRAINED_ONNX_PATH)
+                self.device = "cpu (OpenCV DNN)"
+                self.model = None
+                self.transform = None
+                self.explainer = None
+                if os.path.isfile(TRAINED_METRICS_PATH):
+                    with open(TRAINED_METRICS_PATH, encoding="utf-8") as metrics_file:
+                        self.metrics = json.load(metrics_file)
+                    self.fake_threshold = float(self.metrics.get("threshold_fake", 0.5))
+                    self.temperature = max(1e-4, float(self.metrics.get("temperature", 1.0)))
+                self.is_loaded = True
+                print(f"[ModelService] Loaded trained face detector from {TRAINED_ONNX_PATH}")
+                return
+            except Exception as e:
+                print(f"[ModelService] Error loading trained ONNX model: {e}")
+                self.onnx_net = None
 
         # Prefer the active demo classifier first. When it exists, the MobileNet
         # checkpoint and Grad-CAM model are unused, so avoid loading them at boot.
@@ -257,16 +282,32 @@ class DeepfakeModelService:
             
         raw_logits = None
         input_tensor = None
-        if self.demo_classifier is None:
+        img_np = np.array(image_pil)
+        if self.onnx_net is not None:
+            face_rgb = self._crop_primary_face(img_np)
+            resized_256 = cv2.resize(face_rgb, (256, 256), interpolation=cv2.INTER_AREA)
+            resized = resized_256[16:240, 16:240].astype(np.float32) / 255.0
+            mean = np.asarray([0.485, 0.456, 0.406], dtype=np.float32)
+            std = np.asarray([0.229, 0.224, 0.225], dtype=np.float32)
+            blob = np.transpose((resized - mean) / std, (2, 0, 1))[None, ...].copy()
+            self.onnx_net.setInput(blob)
+            logits = self.onnx_net.forward().reshape(-1) / self.temperature
+            logits = logits - np.max(logits)
+            probabilities = np.exp(logits) / np.sum(np.exp(logits))
+            real_prob, fake_prob = float(probabilities[0]), float(probabilities[1])
+            pred_label = "FAKE" if fake_prob >= self.fake_threshold else "REAL"
+            confidence = (fake_prob if pred_label == "FAKE" else real_prob) * 100.0
+            adjusted_output = logits
+            cam_raw = np.zeros((224, 224), dtype=np.float32)
+        elif self.demo_classifier is None:
             # Legacy fallback is untrained; the bundled HOG-SVM is the active demo classifier.
             input_tensor = self.transform(image_pil).unsqueeze(0).to(self.device)
             input_tensor.requires_grad_(True)
             raw_logits = self.model(input_tensor)
         
         bias_delta = 0.0
-        img_np = np.array(image_pil)
         gray = cv2.cvtColor(img_np, cv2.COLOR_RGB2GRAY) if len(img_np.shape) == 3 else img_np
-        if self.demo_classifier is None:
+        if self.demo_classifier is None and self.onnx_net is None:
             # These fallback heuristics are only used by the MobileNet path.
             h, w = gray.shape[:2]
             laplacian_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
@@ -278,7 +319,9 @@ class DeepfakeModelService:
             elif laplacian_var > 450.0 and texture_diff < 68.0:
                 bias_delta = -2.4
             
-        if self.demo_classifier is not None:
+        if self.onnx_net is not None:
+            pass
+        elif self.demo_classifier is not None:
             gray_256 = cv2.resize(gray, (256, 256), interpolation=cv2.INTER_AREA)
             hog_feat_extractor = HOGFeatureExtractor()
             hog_features = hog_feat_extractor.compute(gray_256).reshape(1, -1)
@@ -327,7 +370,9 @@ class DeepfakeModelService:
         
         # Describe the map location without assigning facial semantics to HOG.
         suspicious_regions = []
-        if rel_y < 35:
+        if self.onnx_net is not None:
+            suspicious_regions = []
+        elif rel_y < 35:
             suspicious_regions.append("upper image region")
         elif 35 <= rel_y <= 65:
             if rel_x < 45:
@@ -348,12 +393,33 @@ class DeepfakeModelService:
             "fake_score": round(fake_prob * 100.0, 2),
             "logits": [round(float(l), 4) for l in adjusted_output],
             "processing_time_ms": duration_ms,
-            "architecture": "HOG + linear SVM (demo classifier)" if self.demo_classifier is not None else "MobileNetV3-Small (untrained fallback)",
-            "input_resolution": "256x256 grayscale HOG" if self.demo_classifier is not None else "260x260 RGB",
+            "architecture": "MobileNetV3-Small trained face detector" if self.onnx_net is not None else "HOG + linear SVM (demo classifier)" if self.demo_classifier is not None else "MobileNetV3-Small (untrained fallback)",
+            "input_resolution": "224x224 RGB face crop" if self.onnx_net is not None else "256x256 grayscale HOG" if self.demo_classifier is not None else "260x260 RGB",
             "cam_raw": cam_raw,
             "cam_resized": cam_resized,
             "peak_activation": {"x": int(x_max), "y": int(y_max), "rel_x_pct": rel_x, "rel_y_pct": rel_y},
             "suspicious_regions": suspicious_regions
         }
+
+    @staticmethod
+    def _crop_primary_face(image_rgb: np.ndarray) -> np.ndarray:
+        """Use the same face-crop convention as the training dataset preparer."""
+        try:
+            cascade_path = os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
+            cascade = cv2.CascadeClassifier(cascade_path)
+            if cascade.empty():
+                return image_rgb
+            gray = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2GRAY)
+            faces = cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4, minSize=(48, 48))
+            if len(faces) == 0:
+                return image_rgb
+            x, y, width, height = max(faces, key=lambda box: int(box[2]) * int(box[3]))
+            pad_x, pad_y = int(width * 0.25), int(height * 0.25)
+            x1, y1 = max(0, x - pad_x), max(0, y - pad_y)
+            x2, y2 = min(image_rgb.shape[1], x + width + pad_x), min(image_rgb.shape[0], y + height + pad_y)
+            crop = image_rgb[y1:y2, x1:x2]
+            return crop if crop.size else image_rgb
+        except Exception:
+            return image_rgb
 
 model_service = DeepfakeModelService()
