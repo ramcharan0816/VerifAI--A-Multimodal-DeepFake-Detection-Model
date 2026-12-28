@@ -301,31 +301,17 @@ def process_image_pipeline(
     }
 
     if not allow_demo_verdict:
-        demo_estimate = {
-            "prediction": fusion_result["verdict"],
-            "confidence": fusion_result["confidence"],
-            "real_score": model_result["real_score"],
-            "fake_score": model_result["fake_score"],
-        }
         fusion_result["evaluation_scope"] = "Generated stylized demo illustrations only"
-        forensic_model_result["unvalidated_demo_estimate"] = demo_estimate
-        fusion_result["unvalidated_demo_estimate"] = demo_estimate
         fusion_result["verdict"] = "INCONCLUSIVE"
         fusion_result["confidence"] = 0.0
-        fusion_result["findings"].append(
-            (
-                f"The demo model estimates {demo_estimate['prediction']} "
-                f"({demo_estimate['confidence']}%). Its training data contains generated "
-                "stylized illustrations, not representative real photographs."
-            ),
-        )
-        fusion_result["findings"].append(
-            "Treat this as an unvalidated estimate. Representative labeled real and manipulated photos are needed to measure accuracy on user images."
-        )
+        fusion_result["findings"] = [
+            "No REAL/FAKE verdict issued: the bundled image classifier was trained on generated illustrations and is not validated for photographs.",
+            f"Image metadata status: {'camera metadata present' if metadata.get('has_exif') else 'camera metadata absent'}; this alone does not establish authenticity.",
+            f"JPEG error-level score: {ela_score}; compression artifacts alone do not establish manipulation.",
+        ]
         fusion_result["summary"] = (
-            f"Unvalidated demo estimate: {demo_estimate['prediction']} ({demo_estimate['confidence']}%). "
-            f"Evidence analysis: {fusion_result['summary']} "
-            "No reliable REAL/FAKE verdict is issued because this classifier has not been validated for real photographs."
+            "No reliable REAL/FAKE verdict is available for this photo. The bundled image classifier was trained on generated illustrations, "
+            "so its class output is suppressed until it is validated on representative real and manipulated photographs."
         )
         forensic_model_result["prediction"] = "INCONCLUSIVE"
         forensic_model_result["confidence"] = 0.0

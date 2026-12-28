@@ -51,7 +51,7 @@ def run_multimodal_tests() -> None:
         assert data["prediction"] == expected, f"Expected {expected} for {name}, got {data['prediction']}"
         assert data["gradcam_path"] and data["fft_path"] and data["ela_path"]
 
-    print("[3/7] Checking unsupported uploaded photos return UNCERTAIN with the provisional model signal ...")
+    print("[3/7] Checking unsupported uploaded photos suppress the unvalidated demo verdict ...")
     sample_path = os.path.join(os.path.dirname(__file__), "frontend", "assets", "samples", "authentic_id_photo_2.jpg")
     with open(sample_path, "rb") as image_file:
         res = client.post(
@@ -63,11 +63,10 @@ def run_multimodal_tests() -> None:
     created_ids.append(upload_result["analysis_id"])
     assert upload_result["prediction"] == "INCONCLUSIVE"
     assert upload_result["confidence"] == 0
-    estimate = upload_result["forensic_data"]["evidence_fusion"]["unvalidated_demo_estimate"]
-    assert estimate["prediction"] in {"REAL", "FAKE"}
-    assert estimate["confidence"] > 0
+    assert "unvalidated_demo_estimate" not in upload_result["forensic_data"]["model_result"]
+    assert "unvalidated_demo_estimate" not in upload_result["forensic_data"]["evidence_fusion"]
+    assert "not validated for photographs" in upload_result["forensic_data"]["evidence_fusion"]["findings"][0]
     assert upload_result["real_score"] == 0 and upload_result["fake_score"] == 0
-    assert np.isclose(estimate["real_score"] + estimate["fake_score"], 100.0, atol=0.1)
 
     print("[4/7] Checking /api/analyze/media with REAL and FAKE audio (WAV & OGG) ...")
     with tempfile.TemporaryDirectory() as tmpdir:
