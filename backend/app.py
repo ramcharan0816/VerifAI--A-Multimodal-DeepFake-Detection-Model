@@ -298,33 +298,24 @@ def process_image_pipeline(
             "real_score": model_result["real_score"],
             "fake_score": model_result["fake_score"],
         }
-        fusion_result = {
-            "verdict": "INCONCLUSIVE",
-            "confidence": 0.0,
-            "evaluation_scope": "Generated stylized demo illustrations only",
-            "unvalidated_demo_estimate": demo_estimate,
-            "findings": [
-                (
-                    f"The demo classifier's provisional estimate was {demo_estimate['prediction']} "
-                    f"({demo_estimate['confidence']}%), but its training data contains generated "
-                    "stylized illustrations rather than representative real photographs."
-                ),
-                (
-                    "No REAL or FAKE verdict is issued for this uploaded image. "
-                    "A representative, labeled real-photo/deepfake dataset is required "
-                    "to validate classification on user images."
-                ),
-            ],
-            "summary": (
-                "The uploaded image was analyzed, but the available demo classifier "
-                "is not validated for real photographs; verdict is INCONCLUSIVE."
-            ),
-        }
-        forensic_model_result["prediction"] = "INCONCLUSIVE"
-        forensic_model_result["confidence"] = 0.0
-        forensic_model_result["real_score"] = 0.0
-        forensic_model_result["fake_score"] = 0.0
+        fusion_result["evaluation_scope"] = "Generated stylized demo illustrations only"
         forensic_model_result["unvalidated_demo_estimate"] = demo_estimate
+        fusion_result["unvalidated_demo_estimate"] = demo_estimate
+        fusion_result["findings"].append(
+            (
+                f"The demo model estimates {demo_estimate['prediction']} "
+                f"({demo_estimate['confidence']}%). Its training data contains generated "
+                "stylized illustrations, not representative real photographs."
+            ),
+        )
+        fusion_result["findings"].append(
+            "Treat this as an unvalidated estimate. Representative labeled real and manipulated photos are needed to measure accuracy on user images."
+        )
+        fusion_result["summary"] = (
+            f"Unvalidated demo estimate: {demo_estimate['prediction']} ({demo_estimate['confidence']}%). "
+            f"Evidence analysis: {fusion_result['summary']} "
+            "This classifier has not been validated for real photographs."
+        )
     
     # Pack forensic data
     forensic_payload = {
@@ -360,8 +351,8 @@ def process_image_pipeline(
         "sha256": sha256_hash,
         "prediction": fusion_result["verdict"],
         "confidence": fusion_result["confidence"],
-        "real_score": model_result["real_score"] if allow_demo_verdict else 0.0,
-        "fake_score": model_result["fake_score"] if allow_demo_verdict else 0.0,
+        "real_score": model_result["real_score"],
+        "fake_score": model_result["fake_score"],
         "processing_time_ms": model_result["processing_time_ms"],
         "gradcam_path": gradcam_url,
         "fft_path": fft_url,

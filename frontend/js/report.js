@@ -23,11 +23,14 @@ const ReportModule = {
 
     const isReal = record.prediction === 'REAL';
     const isInconclusive = record.prediction === 'INCONCLUSIVE';
+    const isUnvalidatedDemoEstimate = Boolean(record.forensic_data?.model_result?.unvalidated_demo_estimate);
     const mediaType = App.getMediaType(record);
     const verdictColor = isInconclusive ? '#B89B5E' : isReal ? '#22A879' : '#D94B55';
     const verdictBg = isInconclusive ? '#fffbeb' : isReal ? '#f0fdf7' : '#fff5f5';
     const verdictText = isInconclusive
       ? 'INCONCLUSIVE (NO DECISION)'
+      : isUnvalidatedDemoEstimate
+      ? `UNVALIDATED MODEL ESTIMATE: ${record.prediction}`
       : isReal
       ? 'AUTHENTIC MEDIA (REAL)'
       : 'MANIPULATED DIGITAL MEDIA (FAKE)';
@@ -153,9 +156,9 @@ const ReportModule = {
 
         <div class="verdict-box">
           <div>
-            <div style="font-size: 8pt; text-transform: uppercase; color: #6b7280;">AUTHENTICITY VERDICT (${App.escapeHtml(mediaType.toUpperCase())})</div>
+            <div style="font-size: 8pt; text-transform: uppercase; color: #6b7280;">${isUnvalidatedDemoEstimate ? 'UNVALIDATED DEMO ESTIMATE' : `AUTHENTICITY VERDICT (${App.escapeHtml(mediaType.toUpperCase())})`}</div>
             <div class="verdict-title">${verdictText}</div>
-            <div style="font-size: 9pt; margin-top: 4px;">Classification Confidence: <strong>${record.confidence}%</strong> (Inference: ${record.processing_time_ms} ms)</div>
+            <div style="font-size: 9pt; margin-top: 4px;">${isUnvalidatedDemoEstimate ? 'Model estimate confidence' : 'Classification Confidence'}: <strong>${record.confidence}%</strong> (Inference: ${record.processing_time_ms} ms)</div>
           </div>
           <div style="text-align: right; font-size: 10pt;">
             <div>Real Class Score: <strong>${isInconclusive ? 'Not issued' : `${record.real_score}%`}</strong></div>

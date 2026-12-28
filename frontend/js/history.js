@@ -97,6 +97,7 @@ const HistoryModule = {
       const safeName = App.escapeHtml(r.filename);
       const safeId = App.escapeHtml(r.analysis_id);
       const safeDims = App.escapeHtml(r.dimensions);
+      const isUnvalidatedDemoEstimate = Boolean(r.forensic_data?.model_result?.unvalidated_demo_estimate);
       const badgeClass = r.prediction === 'REAL' ? 'badge-real' : r.prediction === 'FAKE' ? 'badge-fake' : 'badge-champagne';
       return `
       <tr>
@@ -109,7 +110,7 @@ const HistoryModule = {
         </td>
         <td>
           <span class="badge ${badgeClass}">
-            ${App.escapeHtml(r.prediction)}
+            ${App.escapeHtml(r.prediction)}${isUnvalidatedDemoEstimate ? ' · demo estimate' : ''}
           </span>
         </td>
         <td>
@@ -156,6 +157,7 @@ const HistoryModule = {
     if (!modal || !modalContent) return;
 
     const mediaType = App.getMediaType(record);
+    const isUnvalidatedDemoEstimate = Boolean(record.forensic_data?.model_result?.unvalidated_demo_estimate);
     const badgeClass = record.prediction === 'REAL' ? 'badge-real' : record.prediction === 'FAKE' ? 'badge-fake' : 'badge-champagne';
     const originalViewer = mediaType === 'video'
       ? `<video controls playsinline src="${App.escapeHtml(record.file_path)}" style="width: 100%; border-radius: 10px; border: 1px solid var(--color-border-green); max-height: 280px; background: #0a1813;"></video>`
@@ -177,7 +179,7 @@ const HistoryModule = {
           <div style="font-size: 0.8rem; color: var(--color-mint);">${App.escapeHtml(record.analysis_id)}</div>
         </div>
         <span class="badge ${badgeClass}" style="font-size: 1rem; padding: 0.5rem 1rem;">
-          ${App.escapeHtml(record.prediction)} (${record.confidence}%)
+          ${App.escapeHtml(record.prediction)} (${record.confidence}%)${isUnvalidatedDemoEstimate ? ' · unvalidated demo estimate' : ''}
         </span>
       </div>
 
