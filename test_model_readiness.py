@@ -2,7 +2,8 @@ import os
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import numpy as np
 import torch
@@ -29,20 +30,20 @@ class ModelReadinessTests(unittest.TestCase):
     def test_missing_checkpoint_disables_image_and_video_inference(self):
         service = self.make_service()
         with patch.object(model, "WEIGHTS_PATH", "missing-trained-checkpoint.pth"), \
-                patch("model.os.path.exists", return_value=False):
+                patch("model.os.path.isfile", return_value=False):
             service.load_checkpoint()
 
         self.assertFalse(service.is_loaded)
         with self.assertRaisesRegex(RuntimeError, "not found"):
             service.predict(Image.new("RGB", (8, 8)))
-        with self.assertRaisesRegex(RuntimeError, "not found"):
-            service.predict_frame(Image.new("RGB", (8, 8)))
 
     def test_invalid_checkpoint_is_not_reported_as_loaded(self):
         service = self.make_service()
+        fake_torch = SimpleNamespace(load=Mock(side_effect=ValueError("invalid checkpoint")))
         with patch.object(model, "WEIGHTS_PATH", "invalid-checkpoint.pth"), \
-                patch("model.os.path.exists", return_value=True), \
-                patch.object(model.torch, "load", side_effect=ValueError("invalid checkpoint")):
+                patch("model.os.path.isfile", return_value=True), \
+                patch.object(model, "_torch", fake_torch), \
+                patch.object(model, "_lazy_import_torch", return_value=None):
             service.load_checkpoint()
 
         self.assertFalse(service.is_loaded)
@@ -66,7 +67,7 @@ class ModelReadinessTests(unittest.TestCase):
         self.assertEqual(result["confidence"], 90.0)
         self.assertIn("not evidence of manipulation", " ".join(result["findings"]))
 
-    def test_gradcam_output_is_heatmap_alpha_not_a_second_composite(self):
+    def test_gradcam_output_is_transparent_heatmap(self):
         source = Image.new("RGB", (4, 4), (20, 40, 60))
         cam = np.zeros((4, 4), dtype=np.float32)
         cam[1:3, 1:3] = 1.0

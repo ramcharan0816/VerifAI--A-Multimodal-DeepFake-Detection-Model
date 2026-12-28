@@ -17,6 +17,8 @@ import joblib
 import numpy as np
 import soundfile as sf
 from PIL import Image
+from scipy import signal
+from scipy.fft import dct
 
 from forensics import (
     calculate_sha256,
@@ -62,6 +64,43 @@ def _get_librosa():
     return librosa
 
 
+def _audio_stft(y: np.ndarray, n_fft: int = 512, hop_length: int = 160) -> Tuple[np.ndarray, np.ndarray]:
+    """Small, bounded-memory centered STFT without librosa's first-call JIT cost."""
+    y = np.asarray(y, dtype=np.float32)
+    pad = n_fft // 2
+    padded = np.pad(y, (pad, pad), mode="constant")
+    frames = np.lib.stride_tricks.sliding_window_view(padded, n_fft)[::hop_length]
+    window = signal.get_window("hann", n_fft, fftbins=True).astype(np.float32)
+    magnitude = np.abs(np.fft.rfft(frames * window[None, :], axis=1)).T.astype(np.float32)
+    return np.fft.rfftfreq(n_fft, d=1.0 / TARGET_SAMPLE_RATE), magnitude
+
+
+def _slaney_mel_filter(sr: int, n_fft: int, n_mels: int = 128) -> np.ndarray:
+    """Build the same Slaney-spaced triangular filter bank used by librosa defaults."""
+    def hz_to_mel(hz):
+        hz = np.asarray(hz, dtype=np.float64)
+        linear = hz / (200.0 / 3.0)
+        log = 15.0 + np.log(np.maximum(hz, 1000.0) / 1000.0) / (np.log(6.4) / 27.0)
+        return np.where(hz >= 1000.0, log, linear)
+
+    def mel_to_hz(mel):
+        mel = np.asarray(mel, dtype=np.float64)
+        linear = mel * (200.0 / 3.0)
+        log = 1000.0 * np.exp((np.log(6.4) / 27.0) * (mel - 15.0))
+        return np.where(mel >= 15.0, log, linear)
+
+    mel_points = np.linspace(hz_to_mel(0.0), hz_to_mel(sr / 2.0), n_mels + 2)
+    hz_points = mel_to_hz(mel_points)
+    fft_freqs = np.fft.rfftfreq(n_fft, 1.0 / sr)
+    filters = np.zeros((n_mels, len(fft_freqs)), dtype=np.float64)
+    for index in range(n_mels):
+        lower, center, upper = hz_points[index:index + 3]
+        filters[index] = np.maximum(0.0, np.minimum((fft_freqs - lower) / max(center - lower, 1e-12),
+                                                   (upper - fft_freqs) / max(upper - center, 1e-12)))
+        filters[index] *= 2.0 / max(upper - lower, 1e-12)
+    return filters.astype(np.float32)
+
+
 def _safe_float(val: Any, default: float = 0.0) -> float:
     try:
         out = float(val)
@@ -92,6 +131,13 @@ def load_audio_signal(filepath: str, target_sr: int = TARGET_SAMPLE_RATE) -> Tup
         if sr != target_sr and len(mono) > 0:
             mono = librosa.resample(mono, orig_sr=sr, target_sr=target_sr)
     except Exception as sf_err:
+        # WAV is fully supported by soundfile. Handing a malformed WAV to
+        # librosa's fallback decoder can block for a long time while probing
+        # an invalid container, so reject it immediately.
+        if os.path.splitext(filepath)[1].lower() == ".wav":
+            raise ValueError(
+                f"Unable to decode WAV audio ({sf_err}). Verify the file is a valid uncorrupted recording."
+            ) from sf_err
         decoder_used = "librosa"
         try:
             mono, sr = librosa.load(filepath, sr=target_sr, mono=True)
@@ -165,7 +211,6 @@ def load_audio_signal(filepath: str, target_sr: int = TARGET_SAMPLE_RATE) -> Tup
 
 def extract_audio_features(y: np.ndarray, sr: int = TARGET_SAMPLE_RATE) -> Tuple[np.ndarray, Dict[str, float]]:
     """Extract a fixed 40-D acoustic feature vector plus interpretable forensic metrics."""
-    librosa = _get_librosa()
     y = np.asarray(y, dtype=np.float32)
     y = np.nan_to_num(y, nan=0.0, posinf=0.0, neginf=0.0)
     if len(y) < MIN_AUDIO_SAMPLES:
@@ -180,17 +225,23 @@ def extract_audio_features(y: np.ndarray, sr: int = TARGET_SAMPLE_RATE) -> Tuple
     y_norm = y / max(peak, 1e-6)
 
     # 1. MFCCs (13 mean + 13 std = 26)
-    mfcc = librosa.feature.mfcc(y=y_norm, sr=sr, n_mfcc=13, n_fft=512, hop_length=160)
+    freqs, stft_complex = _audio_stft(y_norm, n_fft=512, hop_length=160)
+    stft_mag = np.abs(stft_complex) + 1e-9
+    mel_power = _slaney_mel_filter(sr, 512, 128) @ (stft_mag ** 2)
+    mel_db = 10.0 * np.log10(np.maximum(mel_power, 1e-10))
+    mfcc = dct(mel_db, type=2, axis=0, norm="ortho")[:13]
     mfcc_mean = np.mean(mfcc, axis=1)
     mfcc_std = np.std(mfcc, axis=1)
 
     # 2. Spectral descriptors (8)
-    stft_mag = np.abs(librosa.stft(y_norm, n_fft=512, hop_length=160)) + 1e-9
-    centroid = librosa.feature.spectral_centroid(S=stft_mag, sr=sr)[0]
-    bandwidth = librosa.feature.spectral_bandwidth(S=stft_mag, sr=sr)[0]
-    rolloff = librosa.feature.spectral_rolloff(S=stft_mag, sr=sr, roll_percent=0.85)[0]
-    flatness = librosa.feature.spectral_flatness(S=stft_mag)[0]
-    zcr = librosa.feature.zero_crossing_rate(y=y_norm, frame_length=512, hop_length=160)[0]
+    weights = stft_mag / np.sum(stft_mag, axis=0, keepdims=True)
+    centroid = np.sum(freqs[:, None] * weights, axis=0)
+    bandwidth = np.sqrt(np.sum(((freqs[:, None] - centroid[None, :]) ** 2) * weights, axis=0))
+    cumulative = np.cumsum(stft_mag, axis=0)
+    rolloff = freqs[np.argmax(cumulative >= (0.85 * cumulative[-1:]), axis=0)]
+    flatness = np.exp(np.mean(np.log(stft_mag), axis=0)) / np.maximum(np.mean(stft_mag, axis=0), 1e-9)
+    frames = np.lib.stride_tricks.sliding_window_view(np.pad(y_norm, (256, 256)), 512)[::160]
+    zcr = np.mean((frames[:, 1:] >= 0) != (frames[:, :-1] >= 0), axis=1)
 
     # 3. Spectral flux (frame-to-frame normalized magnitude L2 change)
     norm_spec = stft_mag / (np.sum(stft_mag, axis=0, keepdims=True) + 1e-9)
@@ -198,7 +249,6 @@ def extract_audio_features(y: np.ndarray, sr: int = TARGET_SAMPLE_RATE) -> Tuple
     spectral_flux = float(np.mean(flux_frames))
 
     # 4. High-frequency vocoder cutoff ratio (6-8 kHz vs 0.2-4 kHz energy)
-    freqs = librosa.fft_frequencies(sr=sr, n_fft=512)
     low_band = (freqs >= 200) & (freqs <= 4000)
     high_band = (freqs >= 5800) & (freqs <= 7950)
     low_energy = float(np.mean(stft_mag[low_band, :] ** 2)) + 1e-9
@@ -206,7 +256,7 @@ def extract_audio_features(y: np.ndarray, sr: int = TARGET_SAMPLE_RATE) -> Tuple
     hf_cutoff_ratio = float(high_energy / low_energy)
 
     # 5. Digital silence floor ratio (synthetic TTS clips often exhibit near-zero digital silence)
-    rms = librosa.feature.rms(y=y_norm, frame_length=512, hop_length=160)[0]
+    rms = np.sqrt(np.mean(frames ** 2, axis=1) + 1e-12)
     silence_floor_ratio = float(np.mean(rms < 2e-3))
 
     # 6. Pitch / F0 micro-jitter in voiced frames via autocorrelation lag stability
@@ -282,14 +332,14 @@ def render_audio_visuals(
     fake_score_pct: float,
 ) -> Tuple[float, float]:
     """Render waveform anomaly timeline, STFT spectrogram, and spectral-flux residual map."""
-    librosa = _get_librosa()
     y_norm = y / max(float(np.max(np.abs(y))), 1e-6)
     if len(y_norm) < MIN_AUDIO_SAMPLES:
         y_norm = np.pad(y_norm, (0, MIN_AUDIO_SAMPLES - len(y_norm)), mode="constant")
 
     # 1. STFT Log-Magnitude Spectrogram (512 x 256)
-    stft = np.abs(librosa.stft(y_norm, n_fft=512, hop_length=160))
-    db_spec = librosa.amplitude_to_db(stft + 1e-6, ref=np.max)
+    freqs, stft_complex = _audio_stft(y_norm, n_fft=512, hop_length=160)
+    stft = np.abs(stft_complex)
+    db_spec = 20.0 * np.log10(np.maximum(stft, 1e-6) / max(float(np.max(stft)), 1e-6))
     norm_spec = cv2.normalize(db_spec, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
     norm_spec = np.flipud(norm_spec)
     spec_resized = cv2.resize(norm_spec, (512, 256), interpolation=cv2.INTER_LINEAR)
@@ -354,7 +404,6 @@ def render_audio_visuals(
     cv2.imwrite(waveform_path, canvas)
 
     # Return high-frequency spectral energy % and mean residual variance for fusion/display
-    freqs = librosa.fft_frequencies(sr=sr, n_fft=512)
     hf_mask = freqs >= 4000
     hf_energy_pct = round(float(np.sum(stft[hf_mask, :]) / (np.sum(stft) + 1e-9)) * 100.0, 2)
     residual_score = round(float(np.mean(d2)), 2)

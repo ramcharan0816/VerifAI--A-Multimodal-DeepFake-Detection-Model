@@ -304,7 +304,8 @@ const DetectorModule = {
 
     const isInconclusive = data.prediction === 'INCONCLUSIVE';
     const isReal = data.prediction === 'REAL';
-    const isUnvalidatedDemoEstimate = Boolean(data.forensic_data?.model_result?.unvalidated_demo_estimate);
+    const demoEstimate = data.forensic_data?.model_result?.unvalidated_demo_estimate;
+    const isUnvalidatedDemoEstimate = Boolean(demoEstimate);
     const investigateButton = document.getElementById('investigateFurtherButton');
     if (investigateButton) investigateButton.style.display = data.prediction === 'FAKE' ? 'inline-flex' : 'none';
     const verdictBanner = document.getElementById('resultVerdictBanner');
@@ -313,10 +314,10 @@ const DetectorModule = {
       verdictBanner.innerHTML = `
         <div>
           <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-champagne); margin-bottom: 0.25rem;">
-            ${isInconclusive ? 'NO RELIABLE VERDICT' : isUnvalidatedDemoEstimate ? 'UNVALIDATED DEMO ESTIMATE' : 'AUTHENTICITY VERDICT'}
+            ${isInconclusive ? isUnvalidatedDemoEstimate ? 'UNCERTAIN · DEMO MODEL NOT VALIDATED FOR PHOTOS' : 'NO RELIABLE VERDICT' : isUnvalidatedDemoEstimate ? 'UNVALIDATED DEMO ESTIMATE' : 'AUTHENTICITY VERDICT'}
           </div>
           <div class="verdict-title">
-            <span>${isInconclusive ? 'ℹ INCONCLUSIVE' : isUnvalidatedDemoEstimate ? `MODEL ESTIMATE: ${isReal ? 'REAL' : 'FAKE'}` : isReal ? '🛡️ REAL MEDIA' : '⚠ MANIPULATED / FAKE'}</span>
+            <span>${isInconclusive ? isUnvalidatedDemoEstimate ? `MODEL SIGNAL: ${App.escapeHtml(demoEstimate.prediction)} (${Number(demoEstimate.confidence).toFixed(1)}% unvalidated)` : 'ℹ INCONCLUSIVE' : isUnvalidatedDemoEstimate ? `MODEL ESTIMATE: ${isReal ? 'REAL' : 'FAKE'}` : isReal ? '🛡️ REAL MEDIA' : '⚠ MANIPULATED / FAKE'}</span>
           </div>
           <div style="font-size: 0.85rem; color: var(--color-ivory); margin-top: 0.35rem; max-width: 500px;">
             ${App.escapeHtml(data.forensic_data?.evidence_fusion?.summary || data.forensic_data?.analysis_note || 'Analysis complete.')}

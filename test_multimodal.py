@@ -24,6 +24,7 @@ def _cleanup_scan(client: TestClient, analysis_id: str) -> None:
 
 def run_multimodal_tests() -> None:
     client = TestClient(app)
+    client.__enter__()
     rng = np.random.default_rng(12345)
     created_ids = []
 
@@ -50,7 +51,7 @@ def run_multimodal_tests() -> None:
         assert data["prediction"] == expected, f"Expected {expected} for {name}, got {data['prediction']}"
         assert data["gradcam_path"] and data["fft_path"] and data["ela_path"]
 
-    print("[3/7] Checking uploaded images abstain outside the demo training scope ...")
+    print("[3/7] Checking unsupported uploaded photos return UNCERTAIN with the provisional model signal ...")
     sample_path = os.path.join(os.path.dirname(__file__), "frontend", "assets", "samples", "authentic_id_photo_2.jpg")
     with open(sample_path, "rb") as image_file:
         res = client.post(
@@ -62,7 +63,11 @@ def run_multimodal_tests() -> None:
     created_ids.append(upload_result["analysis_id"])
     assert upload_result["prediction"] == "INCONCLUSIVE"
     assert upload_result["confidence"] == 0
-    assert upload_result["forensic_data"]["evidence_fusion"]["unvalidated_demo_estimate"]
+    estimate = upload_result["forensic_data"]["evidence_fusion"]["unvalidated_demo_estimate"]
+    assert estimate["prediction"] in {"REAL", "FAKE"}
+    assert estimate["confidence"] > 0
+    assert upload_result["real_score"] == 0 and upload_result["fake_score"] == 0
+    assert np.isclose(estimate["real_score"] + estimate["fake_score"], 100.0, atol=0.1)
 
     print("[4/7] Checking /api/analyze/media with REAL and FAKE audio (WAV & OGG) ...")
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -116,6 +121,7 @@ def run_multimodal_tests() -> None:
     print("[7/7] Cleaning up test scan records ...")
     for sid in created_ids:
         _cleanup_scan(client, sid)
+    client.__exit__(None, None, None)
 
     print("ALL MULTIMODAL & ERROR-HANDLING TESTS PASSED!")
 

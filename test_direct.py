@@ -8,6 +8,7 @@ sys.path.insert(0, backend_dir)
 import app
 
 async def test_all():
+    app.init_db()
     print("=" * 65)
     print(" VERIFAI DIRECT ASYNC API ENDPOINT VERIFICATION")
     print("=" * 65)

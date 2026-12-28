@@ -144,21 +144,18 @@ def compute_error_level_analysis(pil_img: Image.Image, output_path: str, quality
 
 def generate_gradcam_overlay(pil_img: Image.Image, cam_resized: np.ndarray, output_path: str) -> str:
     """
-    Overlays a model evidence map over the original input image.
-    Uses JET or INFERNO colormap and alpha blending.
+    Save the model heatmap with per-pixel alpha for compositing in the frontend.
     """
-    orig_np = np.array(pil_img.convert("RGB"))
-    
-    # Scale the compact evidence map to display size only when rendering.
-    heatmap = cv2.resize(cam_resized, (orig_np.shape[1], orig_np.shape[0]), interpolation=cv2.INTER_LINEAR)
-    heatmap = (heatmap * 255).astype(np.uint8)
-    heatmap_colored = cv2.applyColorMap(heatmap, cv2.COLORMAP_JET)
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    rgb = np.array(pil_img.convert("RGB"))
+    heatmap = cv2.resize(np.nan_to_num(cam_resized), (rgb.shape[1], rgb.shape[0]), interpolation=cv2.INTER_LINEAR)
+    heatmap = np.clip(heatmap, 0.0, 1.0)
+    heatmap_u8 = (heatmap * 255).astype(np.uint8)
+    heatmap_colored = cv2.applyColorMap(heatmap_u8, cv2.COLORMAP_JET)
     heatmap_colored = cv2.cvtColor(heatmap_colored, cv2.COLOR_BGR2RGB)
-    
-    # Blend with original
-    overlay = cv2.addWeighted(orig_np, 0.55, heatmap_colored, 0.45, 0)
-    
-    Image.fromarray(overlay).save(output_path, quality=95)
+    alpha = (heatmap * 210).astype(np.uint8)
+    overlay = np.dstack((heatmap_colored, alpha))
+    Image.fromarray(overlay, mode="RGBA").save(output_path)
     return output_path
 
 def fuse_forensic_evidence(
@@ -185,17 +182,18 @@ def fuse_forensic_evidence(
     # Metadata flag
     metadata_flag = metadata.get("metadata_suspicious", False) or not metadata.get("has_exif", False)
     
-    # Weighted fusion score (0.0 Real to 1.0 Manipulated)
-    # Visual Model: 65%, Frequency: 15%, ELA: 12%, Metadata: 8%
-    fusion_score = (
+    # Keep artifact indicators as context. Compression, resizing and missing
+    # camera metadata are common in authentic web images and must not overrule
+    # the image classifier on their own.
+    artifact_score = (
         (fake_prob * 0.65) +
         ((1.0 if freq_anomaly else 0.1) * 0.15) +
         ((min(ela_score / 25.0, 1.0)) * 0.12) +
         ((0.8 if metadata_flag else 0.1) * 0.08)
     )
-    
-    final_verdict = "FAKE" if fusion_score >= 0.50 else "REAL"
-    final_confidence = round((fusion_score if final_verdict == "FAKE" else (1.0 - fusion_score)) * 100.0, 1)
+
+    final_verdict = model_result.get("prediction", "FAKE" if fake_prob >= 0.5 else "REAL")
+    final_confidence = float(model_result.get("confidence", max(model_result["real_score"], model_result["fake_score"])))
     
     # Technical explanation synthesis
     findings = []
@@ -204,21 +202,25 @@ def fuse_forensic_evidence(
         if model_result.get("suspicious_regions"):
             findings.append(f"The model evidence map peaked near: {', '.join(model_result['suspicious_regions'])}.")
         if freq_anomaly:
-            findings.append(f"2D FFT Magnitude Spectrum reveals abnormal high-frequency spectral density ({high_freq_ratio}%), indicative of convolutional upsampling grids.")
+            findings.append(f"2D FFT Magnitude Spectrum shows elevated high-frequency energy ({high_freq_ratio}%), which can also result from resizing or sharpening.")
         if ela_anomaly:
-            findings.append(f"Error Level Analysis exhibits localized JPEG compression variance ({ela_score} diff), consistent with digital boundary splicing.")
+            findings.append(f"Error Level Analysis shows JPEG compression variance ({ela_score} diff); this alone does not establish manipulation.")
         if not metadata.get("has_exif"):
-            findings.append("Absence of camera hardware EXIF metadata indicates web re-encoding or synthetic pipeline generation.")
+            findings.append("Camera EXIF metadata is absent; web re-encoding commonly removes metadata, so this is not evidence of manipulation.")
     else:
         findings.append(f"{model_result.get('architecture', 'Image classifier')} assigned a REAL score of {model_result['real_score']}%.")
         findings.append("The model evidence map shows the strongest image features used for this classification.")
-        findings.append(f"2D FFT Frequency distribution conforms to organic natural scene statistics ({high_freq_ratio}% high-frequency ratio).")
-        findings.append(f"Error Level Analysis indicates uniform sensor noise and single-generation compression integrity.")
+        findings.append(f"2D FFT high-frequency energy is {high_freq_ratio}%; this is a supporting image statistic, not proof of authenticity.")
+        findings.append(f"Error Level Analysis score is {ela_score}; compression artifacts alone do not determine authenticity.")
+
+    if metadata_flag:
+        findings.append("Camera EXIF metadata is absent or incomplete; web re-encoding commonly removes metadata, so this is not evidence of manipulation.")
         
     return {
         "verdict": final_verdict,
         "confidence": final_confidence,
-        "fusion_score": round(fusion_score, 4),
+        "fusion_score": round(fake_prob, 4),
+        "forensic_artifact_score": round(artifact_score, 4),
         "visual_model_weight": 0.65,
         "frequency_weight": 0.15,
         "compression_weight": 0.12,

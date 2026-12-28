@@ -28,7 +28,7 @@ from forensics import (
 # Directories setup
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
-UPLOADS_DIR = os.path.join(BASE_DIR, "backend", "uploads")
+UPLOADS_DIR = os.environ.get("VERIFAI_UPLOADS_DIR", os.path.join(BASE_DIR, "backend", "uploads"))
 SAMPLES_DIR = os.path.join(FRONTEND_DIR, "assets", "samples")
 
 os.makedirs(UPLOADS_DIR, exist_ok=True)
@@ -52,11 +52,16 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS: either restrict origins OR remove allow_credentials
-# For development, allow all origins without credentials; for production, specify exact origins.
+# The API is public and does not use browser credentials. Allow the deployed
+# static frontend origin while permitting an explicit production allowlist.
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv("VERIFAI_ALLOWED_ORIGINS", "*").split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:3000"],
+    allow_origins=cors_origins,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -102,6 +107,8 @@ async def list_samples():
 
 @app.post("/api/analyze/image")
 async def analyze_image(file: UploadFile = File(...)):
+    if not model_service.is_loaded:
+        raise HTTPException(status_code=503, detail=model_service.load_error or "Image detector is unavailable.")
     original_name = os.path.basename(file.filename or "upload.jpg")
     unique_id = f"VFY-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6].upper()}"
     # Validate extension
@@ -215,6 +222,8 @@ async def analyze_audio_or_video(file: UploadFile = File(...)):
 
 @app.post("/api/analyze/sample/{sample_name}")
 async def analyze_sample(sample_name: str):
+    if not model_service.is_loaded:
+        raise HTTPException(status_code=503, detail=model_service.load_error or "Image detector is unavailable.")
     if os.path.basename(sample_name) != sample_name:
         raise HTTPException(status_code=400, detail="Invalid sample name.")
     sample_path = os.path.join(SAMPLES_DIR, sample_name)
@@ -258,7 +267,7 @@ def process_image_pipeline(
     forensic_img.thumbnail((1024, 1024))
     
     # 4. Generate & save model evidence overlay
-    gradcam_filename = f"gradcam_{unique_id}.jpg"
+    gradcam_filename = f"gradcam_{unique_id}.png"
     gradcam_path = os.path.join(UPLOADS_DIR, gradcam_filename)
     generate_gradcam_overlay(forensic_img, model_result["cam_resized"], gradcam_path)
     
@@ -301,6 +310,8 @@ def process_image_pipeline(
         fusion_result["evaluation_scope"] = "Generated stylized demo illustrations only"
         forensic_model_result["unvalidated_demo_estimate"] = demo_estimate
         fusion_result["unvalidated_demo_estimate"] = demo_estimate
+        fusion_result["verdict"] = "INCONCLUSIVE"
+        fusion_result["confidence"] = 0.0
         fusion_result["findings"].append(
             (
                 f"The demo model estimates {demo_estimate['prediction']} "
@@ -314,8 +325,12 @@ def process_image_pipeline(
         fusion_result["summary"] = (
             f"Unvalidated demo estimate: {demo_estimate['prediction']} ({demo_estimate['confidence']}%). "
             f"Evidence analysis: {fusion_result['summary']} "
-            "This classifier has not been validated for real photographs."
+            "No reliable REAL/FAKE verdict is issued because this classifier has not been validated for real photographs."
         )
+        forensic_model_result["prediction"] = "INCONCLUSIVE"
+        forensic_model_result["confidence"] = 0.0
+        forensic_model_result["real_score"] = 0.0
+        forensic_model_result["fake_score"] = 0.0
     
     # Pack forensic data
     forensic_payload = {
@@ -351,8 +366,8 @@ def process_image_pipeline(
         "sha256": sha256_hash,
         "prediction": fusion_result["verdict"],
         "confidence": fusion_result["confidence"],
-        "real_score": model_result["real_score"],
-        "fake_score": model_result["fake_score"],
+        "real_score": model_result["real_score"] if allow_demo_verdict else 0.0,
+        "fake_score": model_result["fake_score"] if allow_demo_verdict else 0.0,
         "processing_time_ms": model_result["processing_time_ms"],
         "gradcam_path": gradcam_url,
         "fft_path": fft_url,
@@ -445,12 +460,19 @@ async def model_info():
     dataset_samples = metrics.get("dataset_samples", 0)
     audio_metrics = audio_service.metrics or {}
     video_metrics = video_service.metrics or {}
+    evaluated_counts = [
+        ("Image demo set", dataset_samples, metrics.get("evaluation_scope", "")),
+        ("Audio demo set", audio_metrics.get("dataset_samples", 0), audio_metrics.get("evaluation_scope", "")),
+        ("Video demo set", video_metrics.get("dataset_samples", 0), video_metrics.get("evaluation_scope", "")),
+    ]
+    total_evaluated_samples = sum(int(count or 0) for _, count, _ in evaluated_counts)
     return {
         "model_name": "VerifAI MobileNetV3-Small Face Detector" if uses_trained_onnx else "VerifAI HOG + Linear SVM Demo Classifier" if uses_demo_classifier else "Untrained MobileNetV3-Small fallback",
-        "framework": "OpenCV DNN (ONNX)" if uses_trained_onnx else "OpenCV + scikit-learn + librosa" if uses_demo_classifier else "PyTorch 2.x",
+        "framework": "OpenCV DNN (ONNX)" if uses_trained_onnx else "OpenCV + NumPy/SciPy + scikit-learn" if uses_demo_classifier else "PyTorch 2.x",
         "input_resolution": "224 × 224 RGB face crop" if uses_trained_onnx else "256 × 256 grayscale (Image) · 16 kHz (Audio) · Keyframe ROI (Video)" if uses_demo_classifier else "260 × 260 RGB",
-        "parameters": metrics.get("parameters", 0) if uses_trained_onnx else 8100 if uses_demo_classifier else metrics.get("parameters", 0),
-        "trainable_parameters": metrics.get("trainable_parameters", 0) if uses_trained_onnx else 8100 if uses_demo_classifier else metrics.get("trainable_parameters", 0),
+        "parameters": metrics.get("parameters") if uses_trained_onnx else None,
+        "feature_count": 8100 if uses_demo_classifier else None,
+        "trainable_parameters": metrics.get("trainable_parameters") if uses_trained_onnx else None,
         "classes": ["REAL", "FAKE"],
         "metrics": {
             "accuracy": accuracy,
@@ -485,30 +507,14 @@ async def model_info():
         "per_class": metrics.get("per_class", {}),
         "dataset_distribution": ([
             {
-                "name": "Image Authentic (REAL)",
-                "percentage": 31,
-                "samples": dataset_samples // 2,
-                "types": "Generated studio & portrait illustrations",
-            },
-            {
-                "name": "Image Manipulated (FAKE)",
-                "percentage": 31,
-                "samples": dataset_samples - (dataset_samples // 2),
-                "types": "Face-swap blending seams & upsampler grids",
-            },
-            {
-                "name": "Audio Acoustic Dataset",
-                "percentage": 25,
-                "samples": audio_metrics.get("dataset_samples", 400),
-                "types": "Organic glottal speech vs vocoder-artifact audio",
-            },
-            {
-                "name": "Video Sequence Dataset",
-                "percentage": 13,
-                "samples": video_metrics.get("dataset_samples", 200),
-                "types": "Consistent motion vs temporal flicker sequences",
-            },
-        ] if dataset_samples else []),
+                "name": name,
+                "percentage": round((int(count or 0) / total_evaluated_samples) * 100.0, 1) if total_evaluated_samples else 0,
+                "samples": int(count or 0),
+                "types": scope,
+            }
+            for name, count, scope in evaluated_counts
+            if int(count or 0) > 0
+        ]),
         "training_history": [],
         "layer_summary": [
             {"layer": "image.preprocess", "type": "RGB to grayscale, 256×256 area resize", "output_shape": "256 × 256 × 1"},

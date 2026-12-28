@@ -6,7 +6,7 @@
     "f1_score": 1.0,
     "auc_roc": 1.0,
     "specificity": 1.0,
-    "inference_latency_ms": 0.112,
+    "inference_latency_ms": 0.025,
     "confusion_matrix": {
       "true_real": 16,
       "false_fake": 0,
@@ -19,7 +19,7 @@
     "training_samples": 128,
     "dataset_samples": 160,
     "split": "80/20 stratified; random_state=42",
-    "feature_extractor": "40-D MFCC, STFT Spectral Descriptors, Pitch Jitter & Silence-Floor Features",
+    "feature_extractor": "40-D MFCC, STFT Spectral Descriptors, Pitch Jitter & Silence-Floor Features (NumPy/SciPy extractor)",
     "classifier": "RBF SVM with probability calibration"
   },
   "video": {

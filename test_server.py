@@ -15,6 +15,7 @@ def run_inmemory_tests():
     print("=" * 70)
     
     client = TestClient(app)
+    client.__enter__()
     
     # 1. Health Endpoint
     print("\n[1/7] Testing GET /api/health ...")
@@ -41,7 +42,12 @@ def run_inmemory_tests():
     print("  Inference Latency:", model_data["metrics"]["inference_latency_ms"], "ms")
     assert model_data["metrics"]["accuracy"] > 0.90
     assert len(model_data["layer_summary"]) > 5
-    assert len(model_data["dataset_distribution"]) == 4
+    assert len(model_data["dataset_distribution"]) == 3
+    assert sum(item["samples"] for item in model_data["dataset_distribution"]) == (
+        model_data["metrics"]["dataset_samples"]
+        + model_data["modalities"]["audio"]["metrics"]["dataset_samples"]
+        + model_data["modalities"]["video"]["metrics"]["dataset_samples"]
+    )
     
     # 3. Frontend SPA HTML
     print("\n[3/7] Testing GET / (Frontend SPA) ...")
@@ -52,6 +58,17 @@ def run_inmemory_tests():
     assert "VERIFAI" in html
     assert "See Beyond the Fake" in html
     assert "Forensic Workspace" in html
+    assert "https://verifai-a-multimodal-deepfake-detection.onrender.com" in html
+
+    print("\n[4] Testing HEAD / and deployed API CORS ...")
+    head = client.head("/")
+    assert head.status_code == 200, f"Expected HEAD / 200, got {head.status_code}"
+    cors = client.options(
+        "/api/health",
+        headers={"Origin": "https://verifai.example", "Access-Control-Request-Method": "GET"},
+    )
+    assert cors.status_code == 200, f"CORS preflight failed: {cors.status_code} {cors.text}"
+    assert cors.headers.get("access-control-allow-origin") in {"*", "https://verifai.example"}
     
     # 4. Analyze Sample Deepfake (POST /api/analyze/sample/{name})
     print("\n[4/7] Testing POST /api/analyze/sample/deepfake_faceswap_1.jpg ...")
@@ -69,6 +86,7 @@ def run_inmemory_tests():
     print("  Error Level Analysis:", analysis["ela_path"])
     print("  Findings Count:", len(analysis["forensic_data"]["evidence_fusion"]["findings"]))
     assert analysis["prediction"] in ["REAL", "FAKE"]
+    assert analysis["prediction"] == "FAKE", "The hand-labeled bundled fake sample was misclassified"
     assert analysis["confidence"] > 0
     fake_scan_id = analysis["analysis_id"]
     
@@ -105,8 +123,9 @@ def run_inmemory_tests():
     print("  Delete Status:", res_del.json()["message"])
     
     print("\n" + "=" * 70)
-    print(" ALL 7 TEST SUITES PASSED FLAWLESSLY WITH 100% SUCCESS!")
+    print(" ALL 7 TEST SUITES PASSED")
     print("=" * 70)
+    client.__exit__(None, None, None)
 
 if __name__ == "__main__":
     run_inmemory_tests()

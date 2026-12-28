@@ -28,19 +28,22 @@ const AdvancedForensicsModule = {
     document.getElementById('advancedCaseId').textContent = record.analysis_id;
     const fd = record.forensic_data || {};
     const result = fd.advanced_forensics;
-    const estimateLabel = fd.model_result?.unvalidated_demo_estimate ? 'Unvalidated demo estimate' : 'Prediction';
+    const demoEstimate = fd.model_result?.unvalidated_demo_estimate;
+    const resultLabel = demoEstimate
+      ? `UNCERTAIN · demo signal ${demoEstimate.prediction} (${Number(demoEstimate.confidence).toFixed(1)}%, unvalidated)`
+      : `${record.prediction} · ${record.confidence}%`;
     const media = mediaUrl(record.file_path);
     document.getElementById('advancedOriginal').src = media || '';
     document.getElementById('advancedOriginal').style.width = '100%';
     document.getElementById('advancedHeatmap').src = mediaUrl(record.gradcam_path) || '';
     document.getElementById('advancedFft').src = mediaUrl(record.fft_path) || '';
-    document.getElementById('advancedModels').textContent = `${estimateLabel}: ${record.prediction} · ${record.confidence}% · ${fd.model_result?.architecture || 'VerifAI screening model'}`;
+    document.getElementById('advancedModels').textContent = `${resultLabel} · ${fd.model_result?.architecture || 'VerifAI screening model'}`;
     document.getElementById('advancedModelNote').textContent = result?.model_availability?.reason || 'Run further analysis to record available evidence and model availability.';
     document.getElementById('advancedFrequency').textContent = fd.frequency_analysis ? `High-frequency energy: ${fd.frequency_analysis.high_freq_ratio ?? '—'} · ELA: ${fd.compression_analysis?.ela_score ?? '—'}` : 'No stored frequency analysis.';
     const evidence = result?.evidence || {};
     document.getElementById('advancedFaces').textContent = evidence.face_localization ? `${evidence.face_localization.faces_detected} face(s) localized using ${evidence.face_localization.method}` : 'Run further analysis to localize faces.';
     document.getElementById('advancedRegions').textContent = fd.model_result?.suspicious_regions?.join(' · ') || 'No additional region model installed.';
-    document.getElementById('advancedMetadata').textContent = `File: ${record.filename}\nSHA-256: ${record.sha256}\nFormat: ${record.format} · ${record.dimensions}\n${estimateLabel}: ${record.prediction} (${record.confidence}%)`;
+    document.getElementById('advancedMetadata').textContent = `File: ${record.filename}\nSHA-256: ${record.sha256}\nFormat: ${record.format} · ${record.dimensions}\n${resultLabel}`;
     const temporal = evidence.temporal_analysis || fd.temporal_analysis;
     document.getElementById('advancedFrames').textContent = temporal ? JSON.stringify(temporal, null, 2) : 'No stored temporal frame analysis for this investigation.';
     document.getElementById('advancedSummary').textContent = result?.summary || fd.evidence_fusion?.summary || 'Second-stage analysis has not run. This case remains linked to its original detection record.';

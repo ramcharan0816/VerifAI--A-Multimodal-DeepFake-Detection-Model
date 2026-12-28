@@ -187,10 +187,12 @@ class DeepfakeModelService:
         self.classes = ["REAL", "FAKE"]
         self.metrics = {}
         self.demo_classifier = None
+        self.hog_descriptor = None
         self.onnx_net = None
         self.fake_threshold = 0.5
         self.temperature = 1.0
         self.is_loaded = False
+        self.load_error = None
 
         if os.path.isfile(TRAINED_ONNX_PATH):
             try:
@@ -219,6 +221,10 @@ class DeepfakeModelService:
                 bundle = _joblib.load(DEMO_CLASSIFIER_PATH)
                 self.demo_classifier = bundle["classifier"]
                 self.metrics = bundle.get("metrics", {})
+                # Must match backend/train_demo_classifier.py exactly.
+                self.hog_descriptor = cv2.HOGDescriptor(
+                    (256, 256), (32, 32), (16, 16), (16, 16), 9
+                )
                 # The HOG-SVM path never calls PyTorch. Keep torch unloaded so
                 # small Render instances do not fall through to MobileNet.
                 self.device = "cpu"
@@ -230,50 +236,41 @@ class DeepfakeModelService:
                 return
             except Exception as e:
                 print(f"[ModelService] Error loading demo classifier: {e}")
-
-        _lazy_import_torch()
-        self.device = _torch.device("cuda" if _torch.cuda.is_available() else "cpu")
-        self.model = _make_mobilenet_detector()(num_classes=2).to(self.device)
-
-        # Transform strictly to 260x260 RGB as specified
-        self.transform = _transforms.Compose([
-            _transforms.Resize((260, 260)),
-            _transforms.ToTensor(),
-            _transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-        ])
-
-        self.load_checkpoint()
-
-        # Target the final conv layer of MobileNetV3-Small features
-        target_layer = self.model.backbone.features[-1]
-        self.explainer = GradCAMExplainer(self.model, target_layer)
+        self.device = "cpu"
+        self.model = None
+        self.transform = None
+        self.explainer = None
+        self.load_error = "No usable image detector is installed. Add the trained ONNX artifact or repair the bundled demo classifier."
+        print(f"[ModelService] Image inference unavailable: {self.load_error}")
         
     def load_checkpoint(self):
-        if os.path.exists(WEIGHTS_PATH):
-            try:
-                _lazy_import_torch()
-                ckpt = _torch.load(WEIGHTS_PATH, map_location=self.device)
-                state_dict = ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt
-                self.metrics = ckpt.get("metrics", {})
-                
-                # Check if keys start with 'backbone.'
-                first_key = next(iter(state_dict.keys()))
-                if not first_key.startswith("backbone."):
-                    self.model.backbone.load_state_dict(state_dict)
-                else:
-                    self.model.load_state_dict(state_dict)
-                self.is_loaded = True
-                print(f"[ModelService] Loaded MobileNetV3-Small weights from {WEIGHTS_PATH}")
-            except Exception as e:
-                print(f"[ModelService] Error loading checkpoint: {e}")
-                self.is_loaded = True
-        else:
-            print(f"[ModelService] Checkpoint not found at {WEIGHTS_PATH}, initializing fresh weights.")
+        self.is_loaded = False
+        if not os.path.isfile(WEIGHTS_PATH):
+            self.load_error = f"Image checkpoint not found: {WEIGHTS_PATH}"
+            return
+        try:
+            _lazy_import_torch()
+            ckpt = _torch.load(WEIGHTS_PATH, map_location=self.device)
+            self.metrics = ckpt.get("metrics", {}) if isinstance(ckpt, dict) else {}
+            if self.metrics.get("training_status", "").lower().startswith("untrained"):
+                raise ValueError("checkpoint contains only untrained initialization weights")
+            state_dict = ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt
+            first_key = next(iter(state_dict.keys()))
+            if not first_key.startswith("backbone."):
+                self.model.backbone.load_state_dict(state_dict)
+            else:
+                self.model.load_state_dict(state_dict)
+            self.model.eval()
             self.is_loaded = True
-
-        self.model.eval()
+            self.load_error = None
+            print(f"[ModelService] Loaded MobileNetV3-Small weights from {WEIGHTS_PATH}")
+        except Exception as e:
+            self.load_error = f"Image checkpoint could not be loaded: {e}"
+            print(f"[ModelService] {self.load_error}")
 
     def predict(self, image_pil: Image.Image) -> Dict[str, Any]:
+        if not self.is_loaded:
+            raise RuntimeError(self.load_error or "Image detector is unavailable")
         start_time = time.perf_counter()
         
         # Ensure RGB
@@ -323,8 +320,9 @@ class DeepfakeModelService:
             pass
         elif self.demo_classifier is not None:
             gray_256 = cv2.resize(gray, (256, 256), interpolation=cv2.INTER_AREA)
-            hog_feat_extractor = HOGFeatureExtractor()
-            hog_features = hog_feat_extractor.compute(gray_256).reshape(1, -1)
+            if self.hog_descriptor is None:
+                self.hog_descriptor = cv2.HOGDescriptor((256, 256), (32, 32), (16, 16), (16, 16), 9)
+            hog_features = self.hog_descriptor.compute(gray_256).reshape(1, -1)
             class_probabilities = self.demo_classifier.predict_proba(hog_features)[0]
             probability_by_class = dict(zip(self.demo_classifier.classes_, class_probabilities))
             real_prob = float(probability_by_class["REAL"])

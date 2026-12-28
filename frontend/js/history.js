@@ -110,12 +110,13 @@ const HistoryModule = {
         </td>
         <td>
           <span class="badge ${badgeClass}">
-            ${App.escapeHtml(r.prediction)}${isUnvalidatedDemoEstimate ? ' · demo estimate' : ''}
+            ${App.escapeHtml(r.prediction)}${isUnvalidatedDemoEstimate ? ` · signal ${App.escapeHtml(r.forensic_data.model_result.unvalidated_demo_estimate.prediction)} (${Number(r.forensic_data.model_result.unvalidated_demo_estimate.confidence).toFixed(1)}% unvalidated)` : ''}
           </span>
         </td>
         <td>
-          <div style="font-weight: 700;">${r.confidence}%</div>
-          <div style="font-size: 0.72rem; color: var(--color-muted-text);">Real: ${r.real_score}% | Fake: ${r.fake_score}%</div>
+          ${isUnvalidatedDemoEstimate
+            ? `<div style="font-weight: 700;">No verdict</div><div style="font-size: 0.72rem; color: var(--color-muted-text);">Model signal: ${App.escapeHtml(r.forensic_data.model_result.unvalidated_demo_estimate.prediction)} (${Number(r.forensic_data.model_result.unvalidated_demo_estimate.confidence).toFixed(1)}%, unvalidated)</div>`
+            : `<div style="font-weight: 700;">${r.confidence}%</div><div style="font-size: 0.72rem; color: var(--color-muted-text);">Real: ${r.real_score}% | Fake: ${r.fake_score}%</div>`}
         </td>
         <td>
           <div>${safeDims}</div>
@@ -179,7 +180,7 @@ const HistoryModule = {
           <div style="font-size: 0.8rem; color: var(--color-mint);">${App.escapeHtml(record.analysis_id)}</div>
         </div>
         <span class="badge ${badgeClass}" style="font-size: 1rem; padding: 0.5rem 1rem;">
-          ${App.escapeHtml(record.prediction)} (${record.confidence}%)${isUnvalidatedDemoEstimate ? ' · unvalidated demo estimate' : ''}
+          ${App.escapeHtml(record.prediction)}${isUnvalidatedDemoEstimate ? ` · model signal ${App.escapeHtml(record.forensic_data.model_result.unvalidated_demo_estimate.prediction)} (${Number(record.forensic_data.model_result.unvalidated_demo_estimate.confidence).toFixed(1)}%, unvalidated)` : ` (${record.confidence}%)`}
         </span>
       </div>
 
