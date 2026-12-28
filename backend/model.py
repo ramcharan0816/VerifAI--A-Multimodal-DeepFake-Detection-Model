@@ -19,7 +19,7 @@ HOG_NBINS = 9
 
 
 class HOGFeatureExtractor:
-    """Compute HOG features matching OpenCV's HOGDescriptor output.
+    """Compute a deterministic 8,100-value HOG descriptor without contrib APIs.
 
     OpenCV HOGDescriptor(win_size, block_size, block_stride, cell_size, nbins)
     produces (num_blocks_y * num_blocks_x * cells_per_block * nbins) features.
@@ -60,33 +60,30 @@ class HOGFeatureExtractor:
         cells_per_block_y = bh // ch
         cells_per_block_x = bw // cw
 
-        # Cell histograms: assign each pixel's gradient magnitude to its nearest orientation bin
-        cell_hist = np.zeros((n_cells_y, n_cells_x, self.nbins), dtype=np.float64)
-        for cy in range(n_cells_y):
-            for cx in range(n_cells_x):
-                cell_mag = magnitude[cy * ch:(cy + 1) * ch, cx * cw:(cx + 1) * cw].ravel()
-                cell_ang = angle[cy * ch:(cy + 1) * ch, cx * cw:(cx + 1) * cw].ravel()
-
-                bin_idx = np.floor(cell_ang / self.bin_size).astype(np.int64)
-                bin_idx = np.clip(bin_idx, 0, self.nbins - 1)
-                np.add.at(cell_hist[cy, cx], bin_idx, cell_mag)
+        # Vectorized cell histograms. Each pixel contributes to one unsigned
+        # orientation bin; this keeps the extractor fast and dependency-light.
+        bin_idx = np.minimum((angle / self.bin_size).astype(np.int64), self.nbins - 1)
+        cell_y, cell_x = np.indices((h, w))
+        cell_idx = (cell_y // ch) * n_cells_x + (cell_x // cw)
+        counts = n_cells_y * n_cells_x * self.nbins
+        cell_hist = np.bincount(
+            (cell_idx * self.nbins + bin_idx).ravel(),
+            weights=magnitude.ravel(),
+            minlength=counts,
+        ).reshape(n_cells_y, n_cells_x, self.nbins)
 
         # Block L2-Hys normalization and concatenation
         n_blocks_y = n_cells_y - cells_per_block_y + 1
         n_blocks_x = n_cells_x - cells_per_block_x + 1
 
-        features = []
-        for by in range(n_blocks_y):
-            for bx in range(n_blocks_x):
-                block = cell_hist[by:by + cells_per_block_y, bx:bx + cells_per_block_x].ravel()
-                norm = np.sqrt(np.sum(block ** 2) + 1e-8)
-                block = block / norm
-                block = np.minimum(block, 0.2)  # L2-Hys clipping
-                norm2 = np.sqrt(np.sum(block ** 2) + 1e-8)
-                block = block / norm2
-                features.extend(block.tolist())
-
-        return np.array(features, dtype=np.float64)
+        blocks = np.lib.stride_tricks.sliding_window_view(
+            cell_hist, (cells_per_block_y, cells_per_block_x), axis=(0, 1)
+        )
+        blocks = blocks.transpose(0, 1, 3, 4, 2).reshape(n_blocks_y, n_blocks_x, -1)
+        blocks /= np.sqrt(np.sum(blocks ** 2, axis=2, keepdims=True) + 1e-8)
+        np.minimum(blocks, 0.2, out=blocks)
+        blocks /= np.sqrt(np.sum(blocks ** 2, axis=2, keepdims=True) + 1e-8)
+        return blocks.reshape(-1).astype(np.float64)
 
 # PyTorch / torchvision / joblib are only required for the untrained MobileNet
 # fallback path. They are imported lazily so the demo HOG-SVM classifier can
@@ -221,10 +218,8 @@ class DeepfakeModelService:
                 bundle = _joblib.load(DEMO_CLASSIFIER_PATH)
                 self.demo_classifier = bundle["classifier"]
                 self.metrics = bundle.get("metrics", {})
-                # Must match backend/train_demo_classifier.py exactly.
-                self.hog_descriptor = cv2.HOGDescriptor(
-                    (256, 256), (32, 32), (16, 16), (16, 16), 9
-                )
+                # Use the same pure NumPy/SciPy-free extractor as training.
+                self.hog_descriptor = HOGFeatureExtractor()
                 # The HOG-SVM path never calls PyTorch. Keep torch unloaded so
                 # small Render instances do not fall through to MobileNet.
                 self.device = "cpu"
@@ -321,7 +316,7 @@ class DeepfakeModelService:
         elif self.demo_classifier is not None:
             gray_256 = cv2.resize(gray, (256, 256), interpolation=cv2.INTER_AREA)
             if self.hog_descriptor is None:
-                self.hog_descriptor = cv2.HOGDescriptor((256, 256), (32, 32), (16, 16), (16, 16), 9)
+                self.hog_descriptor = HOGFeatureExtractor()
             hog_features = self.hog_descriptor.compute(gray_256).reshape(1, -1)
             class_probabilities = self.demo_classifier.predict_proba(hog_features)[0]
             probability_by_class = dict(zip(self.demo_classifier.classes_, class_probabilities))

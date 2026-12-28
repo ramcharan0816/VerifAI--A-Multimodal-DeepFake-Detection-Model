@@ -49,6 +49,14 @@ class ModelReadinessTests(unittest.TestCase):
         self.assertFalse(service.is_loaded)
         self.assertIn("could not be loaded", service.load_error)
 
+    def test_demo_classifier_loads_without_opencv_hog_descriptor(self):
+        with patch.object(model.cv2, "HOGDescriptor", None, create=True):
+            service = DeepfakeModelService()
+            result = service.predict(Image.new("RGB", (256, 256), (128, 128, 128)))
+
+        self.assertTrue(service.is_loaded)
+        self.assertIn(result["prediction"], {"REAL", "FAKE"})
+
     def test_metadata_and_image_artifacts_cannot_override_model_verdict(self):
         result = fuse_forensic_evidence(
             {

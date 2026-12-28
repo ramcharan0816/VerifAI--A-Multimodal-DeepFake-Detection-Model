@@ -19,6 +19,8 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
+from model import HOGFeatureExtractor
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = ROOT / "frontend" / "assets" / "samples"
@@ -26,10 +28,6 @@ MANIFEST = SAMPLES / "demo_manifest.csv"
 MODEL_PATH = ROOT / "backend" / "weights" / "verifai_demo_hog_svm.joblib"
 METRICS_PATH = ROOT / "backend" / "weights" / "verifai_demo_metrics.json"
 SEED = 42
-
-
-def make_hog():
-    return cv2.HOGDescriptor((256, 256), (32, 32), (16, 16), (16, 16), 9)
 
 
 def extract_features(hog, image_path):
@@ -59,7 +57,7 @@ def main():
     for filename, label in special_samples.items():
         if (SAMPLES / filename).is_file():
             rows.append({"filename": filename, "label": label, "source": "hand-authored_smoke_sample"})
-    hog = make_hog()
+    hog = HOGFeatureExtractor()
     x = np.stack([extract_features(hog, SAMPLES / row["filename"]) for row in rows])
     y = np.asarray([row["label"] for row in rows])
     x_train, x_test, y_train, y_test = train_test_split(
@@ -94,7 +92,7 @@ def main():
         "training_samples": int(len(y_train)),
         "dataset_samples": int(len(y)),
         "split": "80/20 stratified; random_state=42",
-        "feature_extractor": "OpenCV HOG (256x256 grayscale)",
+        "feature_extractor": "VerifAI vectorized HOG (256x256 grayscale)",
         "classifier": "linear SVM with probability calibration",
     }
 
